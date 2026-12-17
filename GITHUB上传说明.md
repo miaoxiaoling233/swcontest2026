@@ -1,12 +1,12 @@
-# GitHub 上传说明
+# GitHub 协作说明
 
-## 结论
+## 仓库状态
 
-当前目录可以上传，但不建议直接对整个工作区执行 `git add .`。应先使用根目录 `.gitignore`，避免把官方附件、下载的论文原文、旧方案和临时文件混入当前主线仓库。
+- 远程仓库：`https://github.com/miaoxiaoling233/swcontest2026`
+- 当前主线分支：`main`
+- 当前仓库已保留原有 `开题/` 文件夹，并新增当前原型源码、构建产物和项目记录。
 
-当前目录尚未初始化为 Git 仓库。
-
-## 建议进入仓库的目录
+## 本次初始提交中包含的内容
 
 ```text
 README.md
@@ -24,60 +24,83 @@ workspace/papers/related_paper_analysis.md
 workspace/research/github_project_scan.md
 ```
 
-其中：
+## 其中需要理解的命名
 
-- `prototype_huixue/` 是当前“小有余力”原型源码；
-- `deliverables/回血实验室/` 是当前构建产物，路径暂时保留旧名以避免已有链接失效；
-- `methods/Q1/`、`results/Q1/`、`code/Q1/`、`planning/` 是实验、决策和质量记录；
-- 两份 research Markdown 是可公开交流的原创总结。
+- `prototype_huixue/` 是当前“小有余力”原型源码目录；
+- `deliverables/回血实验室/` 是保留旧目录名构建出来的当前页面；
+- 页面内工作名已显示为“小有余力”，AI 叫“小余”；
+- `开题/` 是队友原先已提交的材料，本次没有删除或重构它。
 
-## 不建议进入主线仓库的内容
+## 不应提交到主线的内容
 
-- `reference/`：官方附件和模板，不应作为团队原创代码再分发；
-- `workspace/papers/*.html` 和 `*_extracted.txt`：第三方论文网页与提取文本；
+`.gitignore` 已排除以下本地材料：
+
+- `reference/`：官方附件和模板；
+- `workspace/papers/*.html`、`*_extracted.txt`：第三方论文网页和提取文本；
 - `prototype/`、`deliverables/prototype/`、`deliverables/prototypes/`：早期“来劲”或“回一格”原型；
 - `scripts/`：旧文档生成脚本；
-- `deliverables/01-05` 旧文档：方向和项目名称已过时；
-- `tmp/`、`__pycache__/`、日志和编辑器目录。
+- `deliverables/01-05` 旧文档；
+- `tmp/`、`__pycache__/`、日志和编辑器目录；
+- `.env`、私钥、密钥、签名文件。
 
-这些内容仍保留在本地，后续如需保存，建议放到单独的私有归档仓库或清理后移动到 `archive/` 分支。
+## 安全与隐私
 
-## 安全检查结果
+- 当前没有真实 DeepSeek/OpenAI API Key、密码、私钥或签名文件；
+- 当前没有真实用户健康数据或个人聊天记录；
+- 健康数据和截图均为明确标注的演示数据；
+- 本地用户记录仅保存在浏览器 `localStorage`，不会自动上传；
+- 不要在 Markdown、代码或提交记录中写入真实模型密钥。
 
-- 未发现真实 DeepSeek/OpenAI API Key、密码、私钥或签名文件；
-- 未发现真实用户健康数据或个人聊天记录；
-- 原型中的健康数据、反馈历史和截图均为明确标注的演示数据；
-- 当前总大小约 7 MB，没有 Git LFS 需求；
-- 主要第三方材料已通过 `.gitignore` 排除。
+## 日常协作命令
 
-注意：`workspace/papers/related_paper_analysis.md` 和 `workspace/research/github_project_scan.md` 会引用第三方项目或论文，必须保留出处，不得把引用内容改写成团队原创成果。
-
-## 首次上传命令
-
-先确认远程仓库已经创建，并复制它的地址：
+开始前先同步远程：
 
 ```powershell
-cd D:\26软创赛
-
-git init
-git branch -M main
-git add .
-git status
-
-# 检查 git status，确认 reference、旧 prototype、论文 HTML、tmp 均未进入暂存区
-git commit -m "init: 小有余力（暂定名）项目原型与讨论总结"
-git remote add origin <团队仓库地址>
-git push -u origin main
+git pull --rebase origin main
 ```
 
-如果远程仓库已经初始化过 `main`，先拉取并处理远程内容，再提交，不要直接强推。
+创建功能分支：
 
-## 上传后还需要补充
+```powershell
+git switch -c feature/你的任务名
+```
 
-- 项目许可证的选择；
-- 团队约定的分支策略；
-- 密钥配置 `.env.example`，不得提交 `.env`；
-- 当前项目计划书（旧“来劲”版本不应上传为正式计划）；
-- Android 版本建立后的独立分支或目录；
-- 真实用户试验前，知情同意和匿名化规则。
+提交前检查：
+
+```powershell
+git status
+git diff
+```
+
+运行基础测试：
+
+```powershell
+cd prototype_huixue
+node test_engine.js
+node server_test.js
+```
+
+提交：
+
+```powershell
+git add .
+git commit -m "feat: 写清楚本次改变"
+```
+
+将功能分支推送到远程，再创建 Pull Request：
+
+```powershell
+git push -u origin feature/你的任务名
+```
+
+不要在自己的分支中直接强推 `main`。
+
+## 当前仍未完成
+
+- 真实模型密钥的在线验证；
+- Android Kotlin + Jetpack Compose 原型；
+- Health Connect、OPPO健康服务或小米/华为设备的实测；
+- 考试周学生正式试用；
+- 新的“小有余力”项目计划书；
+- 团队许可证和分支保护策略。
 

@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "subquestions": [
+    {
+      "id": "Q1",
+      "primary_type": "prediction/estimation",
+      "secondary_type": "descriptive/inference",
+      "confidence": "medium",
+      "evidence": [
+        "需要从可穿戴数据和主动反馈估计用户当前及近24小时状态",
+        "需要输出关键变化、证据、不确定性和进一步观察因素"
+      ],
+      "required_validation": [
+        "用户反馈校准",
+        "缺失数据和不同来源冲突处理",
+        "状态估计稳定性",
+        "关联与因果边界"
+      ],
+      "framing_decision_id": null,
+      "risks": [
+        "把行为关联误写成生理因果",
+        "把单一生理信号直接解释为情绪",
+        "总分掩盖多维度冲突"
+      ]
+    },
+    {
+      "id": "Q2",
+      "primary_type": "optimization/decision",
+      "secondary_type": "mixed",
+      "confidence": "high",
+      "evidence": [
+        "需要在时间、场景、设备、能量和偏好约束下给用户提供可选行动",
+        "需要用执行和感受反馈调整下一轮支持"
+      ],
+      "required_validation": [
+        "建议与约束的一致性",
+        "用户自主选择与关闭能力",
+        "反馈是否真正改变后续输出",
+        "不当健康建议风险"
+      ],
+      "framing_decision_id": null,
+      "risks": [
+        "退化为通用健康建议生成器",
+        "以提高依赖或使用时长替代真实帮助",
+        "推荐理由超出证据"
+      ]
+    },
+    {
+      "id": "Q3",
+      "primary_type": "optimization/decision",
+      "secondary_type": "descriptive/inference",
+      "confidence": "medium",
+      "evidence": [
+        "需要基于经历和反馈选择下一步兴趣实验",
+        "需要根据体验结果更新探索路径"
+      ],
+      "required_validation": [
+        "探索建议可追溯至用户经历",
+        "难度和成本可调整",
+        "多次反馈后的方向变化",
+        "避免能力标签化"
+      ],
+      "framing_decision_id": null,
+      "risks": [
+        "把新鲜感误判为长期兴趣",
+        "用算法给用户能力或人格下结论",
+        "探索范围过宽导致闭环没有重点"
+      ]
+    }
+  ]
+}

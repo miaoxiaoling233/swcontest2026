@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>小有余力</title>
+  <style>
+/*__STYLE__*/
+  </style>
+</head>
+<body>
+  <div class="ambient ambient-a" aria-hidden="true"></div>
+  <div class="ambient ambient-b" aria-hidden="true"></div>
+
+  <main class="phone" id="phone">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" focusable="false">
+            <circle cx="18" cy="18" r="17" fill="currentColor"/>
+            <path d="M9.5 21.5c4.3-7.7 10.2-10.1 17.4-8.4-2.7 6.1-8.2 9.5-15.5 9.3" fill="#fffdf8"/>
+            <circle cx="26.2" cy="10.8" r="2.6" fill="#dd7354"/>
+          </svg>
+        </span>
+        <span>小有余力</span>
+      </div>
+      <button class="demo-badge" id="dataBadge" type="button" data-action="open-data-info">演示数据</button>
+    </header>
+
+    <div id="app" class="app" aria-live="polite"></div>
+
+    <nav class="tabbar" aria-label="主导航">
+      <button type="button" data-tab="home" data-active="true">
+        <span class="nav-glyph" aria-hidden="true">◌</span>
+        <span>回血</span>
+      </button>
+      <button type="button" data-tab="chat">
+        <span class="nav-glyph" aria-hidden="true">✦</span>
+        <span>小余</span>
+      </button>
+      <button type="button" data-tab="map">
+        <span class="nav-glyph" aria-hidden="true">⌁</span>
+        <span>足迹</span>
+      </button>
+      <button type="button" data-tab="settings">
+        <span class="nav-glyph" aria-hidden="true">⌂</span>
+        <span>我的</span>
+      </button>
+    </nav>
+
+    <div class="sheet-wrap" id="sheetWrap" hidden>
+      <div class="sheet-backdrop" data-action="close-sheet"></div>
+      <section class="sheet" id="sheet" aria-modal="true" role="dialog"></section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <script>
+/*__ENGINE__*/
+  </script>
+  <script>
+/*__APP__*/
+  </script>
+</body>
+</html>
+

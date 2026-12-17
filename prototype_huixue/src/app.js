@@ -1,0 +1,1935 @@
+(function () {
+  'use strict';
+
+  const E = window.HuixueEngine;
+  const STORAGE_KEY = 'huixue-lab-v1';
+  const DEFAULT_AI_MEMORY = [
+    {
+      id: 'prefer-感官',
+      type: 'prefer-category',
+      value: '感官',
+      text: '感官切换类通常更容易让我恢复',
+      source: '演示历史中的正向体验',
+      enabled: true
+    },
+    {
+      id: 'prefer-创作',
+      type: 'prefer-category',
+      value: '创作',
+      text: '写三句话曾让我产生一点好奇',
+      source: '演示历史中的兴趣线索',
+      enabled: true
+    },
+    {
+      id: 'avoid-call',
+      type: 'avoid-activity',
+      value: 'call',
+      text: '低精力时不想被安排需要持续交流的活动',
+      source: '演示历史中的明确负反馈',
+      enabled: true
+    }
+  ];
+  const defaultHealth = () => Object.assign({}, E.DEMO_HEALTH, { isDemo: true });
+  const app = document.getElementById('app');
+  const sheetWrap = document.getElementById('sheetWrap');
+  const sheet = document.getElementById('sheet');
+  const toastEl = document.getElementById('toast');
+
+  const defaultFeedback = () => ({
+    calm: null,
+    energy: null,
+    burden: 2,
+    repeat: null,
+    interest: null,
+    note: ''
+  });
+
+  const initial = {
+    tab: 'home',
+    screen: 'home',
+    checkIn: Object.assign({}, E.DEFAULT_CHECKIN),
+    health: defaultHealth(),
+    correction: null,
+    selectedId: null,
+    skippedIds: [],
+    ai: {
+      status: 'checking',
+      mode: null,
+      provider: null,
+      model: null,
+      message: '正在检查 AI 服务',
+      plan: null,
+      note: '',
+      loading: false,
+      error: null,
+      fallbackUsed: false
+    },
+    feedback: defaultFeedback(),
+    lastResult: null,
+    timer: { total: 0, remaining: 0, running: false },
+    settings: {
+      useHealth: true,
+      suggestions: true,
+      saveHistory: true
+    },
+    history: E.SEED_HISTORY.map((item) => Object.assign({}, item)),
+    aiMemory: DEFAULT_AI_MEMORY.map((item) => Object.assign({}, item)),
+    chat: {
+      messages: [],
+      loading: false,
+      error: null,
+      lastPlan: null
+    },
+    interactionLog: []
+  };
+
+  const state = loadState();
+  let timerId = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return initial;
+      const saved = JSON.parse(raw);
+      return Object.assign({}, initial, saved, {
+        tab: 'home',
+        screen: 'home',
+        selectedId: null,
+        skippedIds: [],
+        ai: {
+          status: 'checking',
+          mode: null,
+          provider: null,
+          model: null,
+          message: '正在检查 AI 服务',
+          plan: null,
+          note: saved.aiNote || '',
+          loading: false,
+          error: null,
+          fallbackUsed: false
+        },
+        chat: {
+          messages: Array.isArray(saved.chatMessages) ? saved.chatMessages.slice(-24) : [],
+          loading: false,
+          error: null,
+          lastPlan: null
+        },
+        feedback: defaultFeedback(),
+        lastResult: null,
+        timer: { total: 0, remaining: 0, running: false }
+      });
+    } catch (error) {
+      return initial;
+    }
+  }
+
+  function persist() {
+    if (!state.settings.saveHistory) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        checkIn: state.checkIn,
+        correction: state.correction,
+        settings: state.settings,
+        history: state.history,
+        aiMemory: state.aiMemory,
+        health: state.health,
+        chatMessages: state.chat.messages.slice(-24),
+        interactionLog: state.interactionLog.slice(-100),
+        aiNote: state.ai.note
+      }));
+    } catch (error) {
+      // 本地存储失败不影响本次使用。
+    }
+  }
+
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[char]));
+  }
+
+  function dateLabel() {
+    try {
+      return new Intl.DateTimeFormat('zh-CN', {
+        month: 'long',
+        day: 'numeric',
+        weekday: 'short'
+      }).format(new Date());
+    } catch (error) {
+      return '今天';
+    }
+  }
+
+  function currentCorrection() {
+    return state.settings.useHealth ? state.correction : 'sensor';
+  }
+
+  function stateInfo() {
+    return E.evaluateState(state.checkIn, state.health, currentCorrection());
+  }
+
+  function suggestions() {
+    const activeMemory = (state.aiMemory || []).filter((item) => item.enabled);
+    const avoidIds = activeMemory
+      .filter((item) => item.type === 'avoid-activity')
+      .map((item) => item.value);
+    const preferredCategories = new Set(
+      activeMemory
+        .filter((item) => item.type === 'prefer-category')
+        .map((item) => item.value)
+    );
+    const local = E.recommend(
+      state.checkIn,
+      stateInfo(),
+      state.history,
+      Array.from(new Set(state.skippedIds.concat(avoidIds)))
+    );
+    if (!preferredCategories.size) return local;
+    return local.slice().sort((a, b) => {
+      const aPreferred = preferredCategories.has(a.activity.category) ? 1 : 0;
+      const bPreferred = preferredCategories.has(b.activity.category) ? 1 : 0;
+      return bPreferred - aPreferred || b.score - a.score;
+    });
+  }
+
+  function selectedRecommendation() {
+    return optionSet().find((item) => item.activity.id === state.selectedId) || null;
+  }
+
+  function optionSet() {
+    const local = suggestions();
+    const plan = state.ai.plan;
+    if (!plan || !Array.isArray(plan.recommendations)) return local;
+
+    const byId = new Map(local.map((item) => [item.activity.id, item]));
+    const ordered = [];
+    plan.recommendations.forEach((aiItem, index) => {
+      const localItem = byId.get(aiItem.activityId);
+      if (!localItem) return;
+      ordered.push(Object.assign({}, localItem, {
+        role: index === 0 ? 'AI 首推' : index === 1 ? 'AI 备选' : 'AI 新尝试',
+        reason: aiItem.reason || localItem.reason,
+        aiSelected: true
+      }));
+      byId.delete(aiItem.activityId);
+    });
+    for (const item of local) {
+      if (ordered.length >= 3) break;
+      if (!byId.has(item.activity.id)) continue;
+      ordered.push(item);
+      byId.delete(item.activity.id);
+    }
+    return ordered.slice(0, 3);
+  }
+
+  function aiStatusLabel() {
+    if (state.ai.loading) return '正在分析';
+    if (state.ai.status === 'ready' && state.ai.mode === 'mock') return '接口演示';
+    if (state.ai.status === 'ready') return '模型在线';
+    if (state.ai.status === 'error') return '连接失败';
+    if (state.ai.status === 'offline') return '未连接';
+    return '连接中';
+  }
+
+  function aiStatusClass() {
+    return state.ai.status === 'ready' ? '' : 'warn';
+  }
+
+  function aiNoteText() {
+    return state.ai.note || '';
+  }
+
+  function clearAiPlan() {
+    state.ai.plan = null;
+    state.ai.fallbackUsed = false;
+    state.ai.error = null;
+  }
+
+  async function checkAiConnection() {
+    if (location.protocol === 'file:') {
+      state.ai.status = 'offline';
+      state.ai.mode = 'offline';
+      state.ai.message = '本地文件模式没有 AI 服务';
+      return;
+    }
+    try {
+      const response = await fetch('/api/ai/health', { cache: 'no-store' });
+      const data = await response.json();
+      state.ai.status = data.ready ? 'ready' : 'offline';
+      state.ai.mode = data.mode;
+      state.ai.provider = data.provider;
+      state.ai.model = data.model;
+      state.ai.message = data.message;
+    } catch (error) {
+      state.ai.status = 'error';
+      state.ai.message = 'AI 服务连接失败';
+    }
+  }
+
+  function aiHealthSummary() {
+    if (!state.settings.useHealth || currentCorrection() === 'sensor') return null;
+    return {
+      source: state.health.source,
+      lastSync: state.health.lastSync,
+      sleepHours: state.health.sleepHours,
+      baselineSleepHours: state.health.baselineSleepHours,
+      restingHr: state.health.restingHr,
+      baselineRestingHr: state.health.baselineRestingHr,
+      steps7d: state.health.steps7d,
+      baselineSteps: state.health.baselineSteps,
+      coverage: state.health.coverage,
+      missingWindow: state.health.missingWindow
+    };
+  }
+
+  function recentExperienceSummary() {
+    return state.history.slice(-6).map((item) => ({
+      activity: item.activityName,
+      category: item.category,
+      calm: item.calm,
+      energy: item.energy,
+      burden: item.burden,
+      repeat: item.repeat
+    }));
+  }
+
+  function activeMemorySummary() {
+    return (state.aiMemory || [])
+      .filter((item) => item.enabled)
+      .map((item) => ({
+        type: item.type,
+        value: item.value,
+        text: item.text,
+        source: item.source
+      }));
+  }
+
+  async function generateAiPlan() {
+    const noteInput = document.getElementById('aiNote');
+    state.ai.note = noteInput ? noteInput.value.trim() : state.ai.note;
+    persist();
+
+    if (location.protocol === 'file:') {
+      state.ai.status = 'offline';
+      openAiSetupSheet();
+      return;
+    }
+    if (state.ai.loading) return;
+
+    state.skippedIds = [];
+    const candidates = suggestions();
+    if (!candidates.length) {
+      toast('当前没有满足安全约束的候选活动');
+      return;
+    }
+
+    state.ai.loading = true;
+    state.ai.error = null;
+    render();
+
+    try {
+      const response = await fetch('/api/ai/coach', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          checkIn: state.checkIn,
+          note: state.ai.note,
+          correction: currentCorrection(),
+          healthSummary: aiHealthSummary(),
+          recentExperienceSummary: recentExperienceSummary(),
+          memory: activeMemorySummary(),
+          candidates: candidates.map((item) => ({
+            id: item.activity.id,
+            name: item.activity.name,
+            category: item.activity.category,
+            minutes: item.activity.minutes,
+            energy: item.activity.energy,
+            social: item.activity.social,
+            place: item.activity.place,
+            tone: item.activity.tone
+          }))
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.plan) {
+        throw new Error(data.message || data.error || 'AI_REQUEST_FAILED');
+      }
+      state.ai.plan = data.plan;
+      state.ai.mode = data.meta?.mode || 'live';
+      state.ai.provider = data.meta?.provider || state.ai.provider;
+      state.ai.model = data.meta?.model || state.ai.model;
+      state.ai.status = 'ready';
+      state.ai.message = 'AI 已完成结构化分析';
+      state.ai.fallbackUsed = false;
+      state.ai.error = null;
+      state.ai.loading = false;
+      state.screen = 'options';
+      state.interactionLog.push({
+        at: new Date().toISOString(),
+        type: 'ai_plan',
+        mode: state.ai.mode,
+        recommendations: data.plan.recommendations.map((item) => item.activityId)
+      });
+      render();
+    } catch (error) {
+      state.ai.loading = false;
+      state.ai.status = 'error';
+      state.ai.error = error.message;
+      state.ai.plan = null;
+      state.ai.fallbackUsed = true;
+      state.screen = 'options';
+      render();
+      toast('AI 暂不可用，已切换为离线规则');
+    }
+  }
+
+  function openAiSetupSheet() {
+    sheet.innerHTML = `
+      <h2>连接真实 AI 模型</h2>
+      <p>浏览器直接打开本地文件时不会发送模型请求。请通过本地服务启动，并在启动前配置 API 密钥。</p>
+      <div class="learned-box">
+        <strong>在 PowerShell 中设置</strong>
+        <span>$env:DEEPSEEK_API_KEY="你的本地密钥"<br>cd &lt;项目目录&gt;\\prototype_huixue<br>node server.mjs</span>
+      </div>
+      <p>随后打开 http://127.0.0.1:4173 。也可使用 AI_API_BASE 和 AI_MODEL 接入其他 OpenAI 兼容服务。</p>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="retry-ai">检查连接</button>
+        <button class="quiet-button" type="button" data-action="open-offline-options">先用离线规则</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    sheet.querySelector('button')?.focus();
+  }
+
+  function openChat(prefill) {
+    stopTimer();
+    state.tab = 'chat';
+    state.screen = 'home';
+    clearSheet(false);
+    render();
+    const input = document.getElementById('chatInput');
+    if (input && prefill) input.value = String(prefill).slice(0, 1000);
+    if (input) input.focus();
+  }
+
+  function chatApiContext() {
+    return {
+      checkIn: state.checkIn,
+      healthSummary: aiHealthSummary(),
+      recentExperienceSummary: recentExperienceSummary(),
+      memory: activeMemorySummary()
+    };
+  }
+
+  async function sendChat(starterText) {
+    const input = document.getElementById('chatInput');
+    const text = String(starterText ?? input?.value ?? '').trim().slice(0, 1000);
+    if (!text || state.chat.loading) return;
+
+    if (location.protocol === 'file:') {
+      openAiSetupSheet();
+      return;
+    }
+
+    const userMessage = { role: 'user', content: text };
+    state.chat.messages.push(userMessage);
+    state.chat.messages = state.chat.messages.slice(-24);
+    state.chat.loading = true;
+    state.chat.error = null;
+    persist();
+    render();
+
+    try {
+      const response = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(Object.assign(chatApiContext(), {
+          messages: state.chat.messages.map((message) => ({
+            role: message.role,
+            content: message.content
+          })),
+          candidates: suggestions().map((item) => ({
+            id: item.activity.id,
+            name: item.activity.name,
+            category: item.activity.category,
+            minutes: item.activity.minutes,
+            energy: item.activity.energy,
+            social: item.activity.social,
+            place: item.activity.place,
+            tone: item.activity.tone
+          }))
+        }))
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.message) {
+        throw new Error(data.message || data.error || 'CHAT_REQUEST_FAILED');
+      }
+      state.ai.status = 'ready';
+      state.ai.mode = data.meta?.mode || 'live';
+      state.ai.provider = data.meta?.provider || state.ai.provider;
+      state.ai.model = data.meta?.model || state.ai.model;
+      state.chat.messages.push({
+        role: 'assistant',
+        content: data.message.reply,
+        shouldRecommend: data.message.shouldRecommend === true,
+        heardSignals: data.message.heardSignals || [],
+        uncertainties: data.message.uncertainties || [],
+        stateReflection: data.message.stateReflection || '',
+        followUpQuestion: data.message.followUpQuestion || '',
+        recommendations: data.message.recommendations || [],
+        safetyNote: data.message.safetyNote || '',
+        meta: data.meta || {}
+      });
+      state.chat.messages = state.chat.messages.slice(-24);
+      state.chat.loading = false;
+      state.chat.error = null;
+      state.interactionLog.push({
+        at: new Date().toISOString(),
+        type: 'ai_chat',
+        userTurns: state.chat.messages.filter((message) => message.role === 'user').length,
+        shouldRecommend: data.message.shouldRecommend === true
+      });
+      persist();
+      render();
+    } catch (error) {
+      state.ai.status = 'error';
+      state.chat.loading = false;
+      state.chat.error = '小余暂时无法连接模型。可以稍后重试，或回到“回血”页使用离线规则。';
+      state.chat.messages.push({
+        role: 'assistant',
+        content: '我暂时没连上模型服务。你的这条消息已经保留，可以检查 AI 连接后再继续。',
+        shouldRecommend: false,
+        heardSignals: [],
+        uncertainties: [],
+        recommendations: []
+      });
+      persist();
+      render();
+      toast('AI 对话连接失败');
+    }
+  }
+
+  function applyChatPlan(index) {
+    const message = state.chat.messages[Number(index)];
+    if (!message || !Array.isArray(message.recommendations) || message.recommendations.length !== 3) return;
+    state.ai.plan = {
+      assistantReply: message.content,
+      heardSignals: message.heardSignals || [],
+      uncertainties: message.uncertainties || [],
+      stateReflection: message.stateReflection || '',
+      followUpQuestion: message.followUpQuestion || '',
+      recommendations: message.recommendations,
+      safetyNote: message.safetyNote || '这只是生活恢复建议，不替代专业医疗帮助。'
+    };
+    state.ai.mode = message.meta?.mode || state.ai.mode || 'live';
+    state.ai.provider = message.meta?.provider || state.ai.provider;
+    state.ai.model = message.meta?.model || state.ai.model;
+    state.ai.status = 'ready';
+    state.ai.fallbackUsed = false;
+    state.skippedIds = [];
+    state.tab = 'home';
+    state.screen = 'options';
+    persist();
+    render();
+  }
+
+  function clearChat() {
+    if (!state.chat.messages.length) return;
+    if (!window.confirm('清空当前对话吗？这不会删除你的实验记录。')) return;
+    state.chat.messages = [];
+    state.chat.error = null;
+    state.chat.lastPlan = null;
+    persist();
+    render();
+    toast('对话已清空');
+  }
+
+  function feelingLabel(id) {
+    if (id === 'custom' && state.checkIn.customFeeling) {
+      return '自己写：' + state.checkIn.customFeeling;
+    }
+    return E.FEELINGS.find((item) => item.id === id)?.label || '已记录';
+  }
+
+  function categoryGlyph(category) {
+    return {
+      安静: '息',
+      感官: '听',
+      创作: '写',
+      专注: '整',
+      身体: '动',
+      探索: '看',
+      社交: '伴'
+    }[category] || '试';
+  }
+
+  function pageHeader(eyebrow, title, copy) {
+    return `
+      <div class="page-head">
+        <p class="eyebrow">${escapeHtml(eyebrow)}</p>
+        <h1>${escapeHtml(title)}</h1>
+        <p>${escapeHtml(copy)}</p>
+      </div>
+    `;
+  }
+
+  function render() {
+    if (!sheetWrap.hidden) closeSheet(false);
+    updateTabs();
+    const badge = document.getElementById('dataBadge');
+    if (badge) {
+      badge.textContent = state.health.isDemo ? '演示数据' : '我的数据';
+      badge.setAttribute('aria-label', state.health.isDemo ? '查看演示数据说明' : '查看和编辑我的健康数据');
+    }
+
+    if (state.tab === 'chat') {
+      app.innerHTML = renderChat();
+    } else if (state.tab === 'map') {
+      app.innerHTML = renderMap();
+    } else if (state.tab === 'settings') {
+      app.innerHTML = renderSettings();
+    } else if (state.screen === 'options') {
+      app.innerHTML = renderOptions();
+    } else if (state.screen === 'run') {
+      app.innerHTML = renderRun();
+    } else if (state.screen === 'feedback') {
+      app.innerHTML = renderFeedback();
+    } else if (state.screen === 'result') {
+      app.innerHTML = renderResult();
+    } else {
+      app.innerHTML = renderHome();
+    }
+
+    app.scrollTop = state.tab === 'chat' ? app.scrollHeight : 0;
+  }
+
+  function updateTabs() {
+    document.querySelectorAll('[data-tab]').forEach((button) => {
+      button.setAttribute('data-active', String(button.dataset.tab === state.tab));
+    });
+  }
+
+  function renderHome() {
+    const info = stateInfo();
+    const correction = E.CORRECTIONS.find((item) => item.id === currentCorrection());
+    const sourceLabel = correction ? correction.label : '未纠正';
+    const evidenceRows = info.evidence.map((item) => `
+      <li class="fact">
+        <span class="fact-key">${escapeHtml(item.label)}</span>
+        <span class="fact-value">${escapeHtml(item.value)}
+          ${item.note ? `<span class="fact-note">${escapeHtml(item.note)}</span>` : ''}
+        </span>
+      </li>
+    `).join('');
+
+    return `
+      ${pageHeader(dateLabel(), '给此刻的你，留一点余力', '用几分钟，选一个现在做得到的小方法。不需要一次想清楚。')}
+
+      <section class="card ai-launch-card">
+        <div class="ai-launch-copy">
+          <span class="ai-avatar small" aria-hidden="true">AI</span>
+          <div>
+            <strong>不想逐项选择？直接告诉 AI 最近怎么了</strong>
+            <span>${escapeHtml(aiStatusLabel())} · 先理解状态，再解释三个恢复实验</span>
+          </div>
+        </div>
+        <button class="secondary-button" type="button" data-action="open-chat">打开 AI 向导</button>
+      </section>
+
+      <div class="section-label"><span>快速签到</span><span>约 20 秒</span></div>
+      <section class="card checkin-card" aria-label="当前状态签到">
+        <p class="field-label">现在最接近</p>
+        <div class="chip-row">
+          ${E.FEELINGS.map((item) => `
+            <button class="chip" type="button" data-action="set-feeling" data-value="${item.id}" aria-pressed="${state.checkIn.feeling === item.id}">
+              ${escapeHtml(item.label)}<small>${escapeHtml(item.hint)}</small>
+            </button>
+          `).join('')}
+          <button class="chip custom-chip" type="button" data-action="open-custom-feeling" aria-pressed="${state.checkIn.feeling === 'custom'}">
+            ${state.checkIn.feeling === 'custom' && state.checkIn.customFeeling
+              ? escapeHtml(state.checkIn.customFeeling)
+              : '自己写'}
+            <small>用自己的话描述</small>
+          </button>
+        </div>
+
+        <p class="field-label">现在有多少精力和余力</p>
+        <div class="chip-row">
+          ${[
+            ['1', '很低'],
+            ['2', '偏低'],
+            ['3', '一般'],
+            ['4', '尚可'],
+            ['5', '充足']
+          ].map(([value, label]) => `
+            <button class="chip" type="button" data-action="set-energy" data-value="${value}" aria-pressed="${String(state.checkIn.energy) === value}">
+              ${label}
+            </button>
+          `).join('')}
+        </div>
+
+        <p class="field-label">可以拿出多少时间</p>
+        <div class="chip-row">
+          ${[5, 10, 20].map((minutes) => `
+            <button class="chip" type="button" data-action="set-minutes" data-value="${minutes}" aria-pressed="${state.checkIn.minutes === minutes}">
+              ${minutes} 分钟
+            </button>
+          `).join('')}
+        </div>
+
+        <p class="field-label">现在更想</p>
+        <div class="chip-row">
+          ${[
+            ['alone', '独处'],
+            ['either', '都行'],
+            ['together', '有人陪']
+          ].map(([value, label]) => `
+            <button class="chip" type="button" data-action="set-social" data-value="${value}" aria-pressed="${state.checkIn.social === value}">
+              ${label}
+            </button>
+          `).join('')}
+        </div>
+      </section>
+
+      <div class="section-label">
+        <span>状态线索</span>
+        <button class="muted-link" type="button" data-action="open-data-info">来源与编辑</button>
+      </div>
+      <section class="card state-card">
+        <div class="state-kicker">
+          <span class="status-pill ${info.confidence === '中等' ? 'warn' : ''}">${escapeHtml(info.confidence)}置信度</span>
+          <button class="muted-link" type="button" data-action="open-correction">这和我不太像</button>
+        </div>
+        <h2>${escapeHtml(info.title)}</h2>
+        <p>${escapeHtml(info.summary)}</p>
+        <div class="meta-row">
+          <span>${escapeHtml(info.source)}</span>
+          <span>${escapeHtml(feelingLabel(state.checkIn.feeling))}</span>
+          <span>${state.checkIn.minutes} 分钟内可完成</span>
+        </div>
+        ${correction ? `<div class="data-note">已按“${escapeHtml(correction.label)}”修正：${escapeHtml(correction.detail)}。</div>` : ''}
+      </section>
+
+      <section class="card card-pad" style="margin-top: 10px">
+        <ul class="fact-list">${evidenceRows}</ul>
+        <div class="data-note">${escapeHtml(info.dataNote)} 数据仅用于给出恢复建议，不用于疾病诊断。</div>
+      </section>
+
+      <div class="section-label"><span>AI 向导</span><span>${escapeHtml(aiStatusLabel())}</span></div>
+      <section class="card ai-card" aria-label="AI 恢复向导">
+        <div class="ai-head">
+          <div class="ai-avatar" aria-hidden="true">AI</div>
+          <div class="ai-title">
+            <h3>把此刻的状态说给我听</h3>
+            <p>我会把自然语言、签到和活动反馈一起分析，只从审核过的活动库中选择。</p>
+          </div>
+          <span class="status-pill ${aiStatusClass()}">${escapeHtml(aiStatusLabel())}</span>
+        </div>
+        <div class="ai-bubble">
+          ${state.ai.status === 'offline'
+            ? '当前是本地文件模式。启动 AI 服务后可进行自然语言分析与模型排序；现在仍可用离线规则体验完整流程。'
+            : state.ai.loading
+              ? '我正在理解你的状态、时间和社交意愿，并核对可选活动……'
+              : state.ai.error
+                ? 'AI 服务暂时没有响应，已保留离线规则作为安全回退。'
+                : '进入对话后，我会先听懂你的状态，也可以一次只问一个问题；信息足够后再给出三个实验。'}
+        </div>
+        <div class="button-stack">
+          <button class="primary-button" type="button" data-action="open-chat">
+            开始和小余对话
+          </button>
+          <button class="quiet-button" type="button" data-action="open-options">
+            先用离线规则看看
+          </button>
+        </div>
+        <div class="data-note">AI 只负责理解、排序和解释，不能诊断疾病；推荐会经过时间、精力、社交与安全约束校验。</div>
+      </section>
+
+      <div class="button-stack">
+        <button class="quiet-button" type="button" data-action="show-privacy">
+          这次不想被建议
+        </button>
+      </div>
+
+      ${!state.settings.suggestions ? '<div class="note-box">你已经关闭了主动建议。仍可在“我的”中重新打开。</div>' : ''}
+      <p class="footer-note">回血实验室不是医疗器械，也不替代专业心理或医疗服务。</p>
+    `;
+  }
+
+  function chatText(value) {
+    return escapeHtml(value).replace(/\n/g, '<br>');
+  }
+
+  function renderChatMessage(message, index) {
+    if (message.role === 'user') {
+      return `
+        <div class="chat-message user">
+          <div class="chat-bubble">${chatText(message.content)}</div>
+        </div>
+      `;
+    }
+    const hasSignals = Array.isArray(message.heardSignals) && message.heardSignals.length;
+    const hasUncertainties = Array.isArray(message.uncertainties) && message.uncertainties.length;
+    const canRecommend =
+      message.shouldRecommend === true &&
+      Array.isArray(message.recommendations) &&
+      message.recommendations.length === 3;
+    return `
+      <div class="chat-message assistant">
+        <div class="chat-avatar" aria-hidden="true">余</div>
+        <div class="chat-bubble-wrap">
+          <div class="chat-bubble">${chatText(message.content)}</div>
+          ${hasSignals ? `
+            <div class="chat-meta-card">
+              <span>我听到</span>
+              <div>${message.heardSignals.map((item) => `<em>${escapeHtml(item)}</em>`).join('')}</div>
+            </div>
+          ` : ''}
+          ${hasUncertainties ? `
+            <div class="chat-meta-card uncertain">
+              <span>还不确定</span>
+              <div>${message.uncertainties.map((item) => `<em>${escapeHtml(item)}</em>`).join('')}</div>
+            </div>
+          ` : ''}
+          ${message.followUpQuestion && message.shouldRecommend ? `
+            <div class="chat-follow-up">完成后想继续问你：${escapeHtml(message.followUpQuestion)}</div>
+          ` : ''}
+          ${canRecommend ? `
+            <button class="secondary-button chat-plan-button" type="button" data-action="apply-chat-plan" data-value="${index}">
+              查看小余选择的三个实验
+            </button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderChat() {
+    const messages = state.chat.messages || [];
+    return `
+      ${pageHeader('小余 · AI 恢复与探索向导', '先聊聊，再一起做件小事', '可以只说一句，也可以慢慢补充。我会保留这轮对话上下文，信息不足时先追问，不急着给方案。')}
+
+      <div class="chat-topline">
+        <span class="status-pill ${aiStatusClass()}">${escapeHtml(aiStatusLabel())}</span>
+        ${messages.length ? '<button class="muted-link" type="button" data-action="clear-chat">清空对话</button>' : '<span>新对话</span>'}
+      </div>
+
+      <section class="chat-thread" id="chatThread" aria-label="与小余的对话">
+        <div class="chat-message assistant">
+          <div class="chat-avatar" aria-hidden="true">余</div>
+          <div class="chat-bubble-wrap">
+            <div class="chat-bubble">不用急着找到正确答案。先告诉我，考试周里的你怎么了？</div>
+          </div>
+        </div>
+        ${messages.map(renderChatMessage).join('')}
+        ${state.chat.loading ? `
+          <div class="chat-message assistant">
+            <div class="chat-avatar" aria-hidden="true">余</div>
+            <div class="chat-typing"><span></span><span></span><span></span><em>正在理解</em></div>
+          </div>
+        ` : ''}
+      </section>
+
+      ${!messages.length ? `
+        <div class="chat-starters" aria-label="对话示例">
+          <button type="button" data-action="chat-starter" data-value="我很累，但还有两章没看完，脑子一直转。">我很累，但学习停不下来</button>
+          <button type="button" data-action="chat-starter" data-value="我今晚只想安静一会儿，但不知道该做什么。">我只想安静一会儿</button>
+          <button type="button" data-action="chat-starter" data-value="我有点想尝试新东西，但不想给自己太大压力。">我想试点新东西</button>
+        </div>
+      ` : ''}
+
+      ${state.chat.error ? `<div class="note-box">${escapeHtml(state.chat.error)}</div>` : ''}
+      <div class="chat-composer">
+        <label class="sr-only" for="chatInput">给小余发消息</label>
+        <textarea id="chatInput" rows="2" maxlength="1000" placeholder="说说你现在的状态，例如：今晚还有两章没看完……"></textarea>
+        <button class="primary-button" type="button" data-action="send-chat" ${state.chat.loading ? 'disabled' : ''}>发送</button>
+      </div>
+      <p class="footer-note">小余不是医生。出现明显不适或持续心理困扰时，请停止实验并寻求专业帮助。</p>
+    `;
+  }
+
+  function renderOptions() {
+    const recommendations = optionSet();
+    if (!state.settings.suggestions) {
+      return `
+        <div class="back-row">
+          <button class="back-button" type="button" data-action="back-home" aria-label="返回">‹</button>
+          <h1>恢复实验</h1>
+        </div>
+        <section class="card card-pad" style="margin-top: 14px">
+          <h2 style="margin:0;font-size:21px">现在不主动给建议</h2>
+          <p style="color:var(--muted);font-size:12px;line-height:1.7;margin:8px 0 0">
+            你已经在设置中关闭主动建议。可以随时重新打开，或者直接回到今天。
+          </p>
+          <button class="primary-button" type="button" data-action="back-home" style="margin-top:16px">回到今天</button>
+        </section>
+      `;
+    }
+    return `
+      <div class="back-row">
+        <button class="back-button" type="button" data-action="back-home" aria-label="返回">‹</button>
+        <h1>${state.ai.plan ? 'AI 选出的三次实验' : '三次低负担实验'}</h1>
+      </div>
+      <p class="page-head" style="padding:8px 4px 0">
+        <span style="display:block;color:var(--muted);font-size:12px;line-height:1.6">
+          根据你的状态、时间和社交意愿，先只看这三个。都不适合也没关系。
+        </span>
+      </p>
+
+      ${state.ai.plan ? `
+        <section class="card ai-plan-card">
+          <div class="ai-head">
+            <div class="ai-avatar" aria-hidden="true">AI</div>
+            <div class="ai-title">
+              <h3>${state.ai.mode === 'mock' ? 'AI 接口演示' : 'AI 向导分析'}</h3>
+              <p>${escapeHtml(state.ai.plan.assistantReply)}</p>
+            </div>
+          </div>
+          <div class="ai-insight">
+            <strong>AI 听到的状态信号</strong>
+            <div class="ai-signal-list">
+              ${(state.ai.plan.heardSignals || []).map((signal) => `<span>${escapeHtml(signal)}</span>`).join('')}
+            </div>
+            <strong>仍然不确定</strong>
+            <div class="ai-signal-list uncertain">
+              ${(state.ai.plan.uncertainties || []).map((signal) => `<span>${escapeHtml(signal)}</span>`).join('')}
+            </div>
+            <strong>我目前的理解</strong>
+            <p>${escapeHtml(state.ai.plan.stateReflection)}</p>
+            <strong>完成后我想继续问你</strong>
+            <p>${escapeHtml(state.ai.plan.followUpQuestion)}</p>
+          </div>
+          <div class="data-note">${escapeHtml(state.ai.plan.safetyNote)}</div>
+        </section>
+      ` : `
+        <div class="note-box">
+          当前使用离线可解释规则。启动 AI 服务后，模型会结合你的自然语言补充并解释候选顺序。
+        </div>
+      `}
+
+      ${recommendations.map((item, index) => `
+        <article class="card option-card ${item.aiSelected ? 'ai-selected' : ''}">
+          <div class="option-top">
+            <div class="option-icon" aria-hidden="true">${categoryGlyph(item.activity.category)}</div>
+            <div class="option-title">
+              <span class="role-pill">${escapeHtml(item.role)}</span>
+              <h3>${escapeHtml(item.activity.name)}</h3>
+              <p>${escapeHtml(item.activity.tone)} · ${item.activity.minutes} 分钟</p>
+            </div>
+            <span class="type-pill">${escapeHtml(item.activity.category)}</span>
+          </div>
+          <p class="option-copy">${escapeHtml(item.reason)}</p>
+          <div class="tag-row">
+            <span class="tag">${escapeHtml(item.activity.place)}</span>
+            <span class="tag">${item.activity.energy === 1 ? '低体力' : '轻活动'}</span>
+            <span class="tag">${item.activity.social === 'together' ? '可以结伴' : '一个人也行'}</span>
+          </div>
+          <div class="option-actions">
+            <button class="primary-button" type="button" data-action="choose-activity" data-value="${item.activity.id}">
+              试试这个
+            </button>
+            <button class="quiet-button" type="button" data-action="next-set" data-value="${item.activity.id}">
+              先跳过
+            </button>
+          </div>
+        </article>
+      `).join('')}
+
+      <div class="button-stack">
+        <button class="quiet-button" type="button" data-action="decline-suggestion">现在不需要建议</button>
+      </div>
+      <p class="footer-note">三张卡只根据当前情境排序，不表示某一种放松方式对所有人有效。</p>
+    `;
+  }
+
+  function renderRun() {
+    const selected = selectedRecommendation();
+    if (!selected) {
+      return renderOptions();
+    }
+    const activity = selected.activity;
+    const remaining = state.timer.remaining || activity.minutes * 60;
+    const total = state.timer.total || activity.minutes * 60;
+    const progress = 100 - (remaining / total) * 100;
+
+    return `
+      <div class="back-row">
+        <button class="back-button" type="button" data-action="back-options" aria-label="返回选项">‹</button>
+        <h1>正在进行</h1>
+      </div>
+      <section class="card run-card">
+        <div class="run-icon" aria-hidden="true">${categoryGlyph(activity.category)}</div>
+        <h2>${escapeHtml(activity.name)}</h2>
+        <p>${escapeHtml(activity.tone)} · 随时可以提前结束</p>
+        <div class="timer-wrap" id="timerWrap" style="--progress:${progress}%">
+          <div class="timer-face">
+            <div class="timer-value" id="timerValue">${formatTime(remaining)}</div>
+            <div class="timer-hint" id="timerHint">${state.timer.running ? '正在计时' : '准备好就开始'}</div>
+          </div>
+        </div>
+        <div class="button-stack">
+          <button class="secondary-button" type="button" id="timerButton" data-action="${state.timer.running ? 'pause-timer' : 'start-timer'}">
+            ${state.timer.running ? '暂停计时' : remaining === total ? '开始计时' : '继续计时'}
+          </button>
+          <button class="primary-button" type="button" data-action="finish-run">我做完了，记下感受</button>
+        </div>
+      </section>
+      <ol class="step-list">
+        ${activity.steps.map((step, index) => `<li data-step="${index + 1}">${escapeHtml(step)}</li>`).join('')}
+      </ol>
+      <div class="note-box">这不是任务考核。如果中途觉得不舒服，停止也算一次真实反馈。</div>
+    `;
+  }
+
+  function renderFeedback() {
+    const selected = selectedRecommendation();
+    if (!selected) return renderOptions();
+    return `
+      <div class="back-row">
+        <button class="back-button" type="button" data-action="back-run" aria-label="返回实验">‹</button>
+        <h1>完成后，记下变化</h1>
+      </div>
+      <section class="card card-pad" style="margin-top:14px">
+        <div class="state-kicker">
+          <span class="status-pill">${escapeHtml(selected.activity.name)}</span>
+          <span class="text-small" style="color:var(--muted)">只需 30 秒</span>
+        </div>
+        <div class="question">
+          <h3>现在比刚才更放松吗？</h3>
+          <div class="choice-grid" role="group" aria-label="放松程度">
+            ${[
+              ['better', '更放松'],
+              ['same', '差不多'],
+              ['worse', '更紧绷']
+            ].map(([value, label]) => `
+              <button type="button" data-action="feedback-choice" data-group="calm" data-value="${value}" aria-pressed="${state.feedback.calm === value}">${label}</button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="question">
+          <h3>现在的精力呢？</h3>
+          <div class="choice-grid" role="group" aria-label="精力变化">
+            ${[
+              ['better', '有精神一点'],
+              ['same', '没变'],
+              ['worse', '更累']
+            ].map(([value, label]) => `
+              <button type="button" data-action="feedback-choice" data-group="energy" data-value="${value}" aria-pressed="${state.feedback.energy === value}">${label}</button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="question">
+          <h3>这次做起来有多大负担？</h3>
+          <div class="burden-row">
+            <input id="burdenRange" type="range" min="1" max="5" step="1" value="${state.feedback.burden}" aria-label="活动负担">
+            <strong id="burdenValue" class="tabular-nums">${state.feedback.burden} / 5</strong>
+          </div>
+        </div>
+        <div class="question">
+          <h3>以后还愿意再试吗？</h3>
+          <div class="choice-grid" role="group" aria-label="重复意愿">
+            ${[
+              ['yes', '愿意'],
+              ['maybe', '看情况'],
+              ['no', '不想']
+            ].map(([value, label]) => `
+              <button type="button" data-action="feedback-choice" data-group="repeat" data-value="${value}" aria-pressed="${state.feedback.repeat === value}">${label}</button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="question">
+          <h3>除了放松，它有没有让你想继续多一点？</h3>
+          <div class="choice-grid" role="group" aria-label="兴趣线索">
+            ${[
+              ['restore', '只想恢复'],
+              ['curious', '有点好奇'],
+              ['invested', '愿意继续']
+            ].map(([value, label]) => `
+              <button type="button" data-action="feedback-choice" data-group="interest" data-value="${value}" aria-pressed="${state.feedback.interest === value}">${label}</button>
+            `).join('')}
+          </div>
+        </div>
+        <div class="question">
+          <h3>想补充一句吗？<span style="color:var(--faint);font-weight:500">可选</span></h3>
+          <textarea id="feedbackNote" placeholder="例如：不想说话 / 下次想长一点 / 比想象中容易">${escapeHtml(state.feedback.note)}</textarea>
+        </div>
+        <div class="button-stack">
+          <button class="primary-button" type="button" data-action="submit-feedback">记入我的回血图谱</button>
+          <button class="quiet-button" type="button" data-action="back-home">先不记录</button>
+        </div>
+      </section>
+      <p class="footer-note">感受没有对错。系统会把“更累”和“不想再来”当作重要信号。</p>
+    `;
+  }
+
+  function renderResult() {
+    const result = state.lastResult || { title: '已经记下', body: '这次体验会成为下一次推荐的一条证据。', type: 'feedback' };
+    if (result.type === 'skip') {
+      return `
+        <section class="card result-card">
+          <div class="result-check" aria-hidden="true">–</div>
+          <h1>${escapeHtml(result.title)}</h1>
+          <p>${escapeHtml(result.body)}</p>
+          <div class="button-stack">
+            <button class="primary-button" type="button" data-action="back-home">回到今天</button>
+          </div>
+        </section>
+        <p class="footer-note">“不需要建议”也是你的真实选择，系统不只是记录完成。</p>
+      `;
+    }
+    return `
+      <section class="card result-card">
+        <div class="result-check" aria-hidden="true">✓</div>
+        <p class="eyebrow">这次实验已记下</p>
+        <h1>${escapeHtml(result.title)}</h1>
+        <p>${escapeHtml(result.body)}</p>
+        <div class="learned-box">
+          <strong>你的反馈如何被使用</strong>
+          <span>放松、精力、负担和重复意愿会一起参与下一次排序；后续仍会保留一张低风险新方案，避免推荐越来越单一。</span>
+        </div>
+        ${result.exploration ? `
+          <div class="exploration-box">
+            <span class="status-pill">续航新线索</span>
+            <strong>${escapeHtml(result.exploration.title)}</strong>
+            <p>${escapeHtml(result.exploration.body)}</p>
+          </div>
+        ` : ''}
+        <div class="button-stack">
+          <button class="primary-button" type="button" data-action="view-map">看看我的回血足迹</button>
+          <button class="quiet-button" type="button" data-action="back-home">回到今天</button>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderMap() {
+    const profile = E.summarizeProfile(state.history);
+    const recent = state.history.slice().reverse().slice(0, 8);
+    const topCategory = profile.topCategory;
+    return `
+      ${pageHeader('你的真实体验', '回血足迹', '这里记录的不是“健康分数”，而是你在不同状态下试过什么、是否愿意再来。')}
+
+      <div class="compact-summary">
+        <div><strong>${profile.total}</strong><span>次实验</span></div>
+        <div><strong>${profile.rows.length}</strong><span>种方式</span></div>
+        <div><strong>${topCategory ? escapeHtml(topCategory.label) : '待发现'}</strong><span>目前更匹配</span></div>
+      </div>
+
+      <div class="section-label"><span>个人排序</span><span>不是大众排行</span></div>
+      <section class="card card-pad">
+        ${profile.rows.length ? `
+          <div class="bars">
+            ${profile.rows.map((row) => `
+              <div class="bar-row">
+                <span class="bar-name">${escapeHtml(row.name)}</span>
+                <div class="bar-track"><div class="bar-fill" style="width:${E.clamp(Math.round(row.score * 100), 8, 100)}%"></div></div>
+                <span class="bar-value">${row.count} 次</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : `<p style="margin:0;color:var(--muted);font-size:12px;line-height:1.7">还没有实验记录。先从一次很小的尝试开始吧。</p>`}
+      </section>
+
+      <div class="section-label"><span>更适合你的方向</span><span>基于当前记录</span></div>
+      <section class="card card-pad">
+        ${profile.categories.length ? `
+          <div class="bars">
+            ${profile.categories.slice(0, 5).map((row) => `
+              <div class="bar-row">
+                <span class="bar-name">${escapeHtml(row.label)}</span>
+                <div class="bar-track"><div class="bar-fill" style="width:${E.clamp(Math.round(row.score * 100), 8, 100)}%;background:var(--coral)"></div></div>
+                <span class="bar-value">${row.count} 次</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<p style="margin:0;color:var(--muted);font-size:12px">完成一次实验后会生成。</p>'}
+      </section>
+
+      <div class="section-label"><span>续航线索</span><span>从放松走向兴趣</span></div>
+      <section class="card card-pad">
+        ${profile.exploration.length ? profile.exploration.slice(0, 4).map((item) => `
+          <div class="explore-row">
+            <div class="explore-top">
+              <span class="timeline-dot">${categoryGlyph(item.category)}</span>
+              <div>
+                <h3>${escapeHtml(item.activityName)}</h3>
+                <p>${escapeHtml(item.label)} · ${item.count} 次正向探索反馈</p>
+              </div>
+            </div>
+            <p>${escapeHtml(item.nextStep)}</p>
+          </div>
+        `).join('') : '<p style="margin:0;color:var(--muted);font-size:12px;line-height:1.7">如果某次活动不仅让你恢复，还带来一点好奇或继续意愿，它会出现在这里。</p>'}
+      </section>
+
+      <div class="section-label"><span>最近记录</span><span>感受比标签重要</span></div>
+      <section class="card card-pad">
+        ${recent.length ? recent.map((item) => `
+          <div class="timeline-item">
+            <span class="timeline-dot">${categoryGlyph(item.category)}</span>
+            <div>
+              <h3>${escapeHtml(item.activityName)}</h3>
+              <p>${item.calm === 'better' ? '更放松' : item.calm === 'worse' ? '更紧绷' : '差不多'} ·
+                ${item.energy === 'better' ? '精力更好' : item.energy === 'worse' ? '更累' : '精力没变'} ·
+                负担 ${item.burden}/5
+                ${item.note ? `<br>“${escapeHtml(item.note)}”` : ''}
+              </p>
+            </div>
+          </div>
+        `).join('') : '<p style="margin:0;color:var(--muted);font-size:12px">暂无记录。</p>'}
+      </section>
+
+      <div class="note-box">当前为本地规则解释，不声称发现因果关系。它在寻找“你的哪些体验反复出现”，而不是给你下诊断。</div>
+    `;
+  }
+
+  function renderSettings() {
+    return `
+      ${pageHeader('数据与边界', '我的设置', '所有涉及健康的数据都应可见、可追溯、可撤回。')}
+
+      <div class="section-label"><span>数据来源</span><span>全部可关闭</span></div>
+      <section class="card card-pad data-table">
+        <div class="data-row"><span>当前数据集</span><strong>${escapeHtml(state.health.source)}</strong></div>
+        <div class="data-row"><span>最后更新</span><strong>${escapeHtml(state.health.lastSync)}</strong></div>
+        <div class="data-row"><span>睡眠 / 静息心率</span><strong>${state.health.sleepHours} 小时 / ${state.health.restingHr} 次/分</strong></div>
+        <div class="data-row"><span>步数 / 活动量</span><strong>近7日 ${Math.round(state.health.steps7d)} 步/日</strong></div>
+        <div class="data-row"><span>主观状态</span><strong>本次 20 秒签到</strong></div>
+        <div class="data-row"><span>数据覆盖</span><strong>${Math.round(state.health.coverage * 100)}%${state.health.missingWindow ? ' · 有缺失时段' : ''}</strong></div>
+        <div class="button-stack">
+          <button class="primary-button" type="button" data-action="edit-health-data">手动填写我的健康数据</button>
+          <button class="secondary-button" type="button" data-action="read-device">读取智能穿戴设备</button>
+        </div>
+      </section>
+
+      <div class="section-label"><span>用户可以控制</span><span>无需注册</span></div>
+      <section class="card card-pad">
+        <div class="setting-row">
+          <div class="setting-copy"><strong>使用穿戴数据线索</strong><span>关闭后只用你的主观签到</span></div>
+          <label class="switch"><input type="checkbox" data-setting="useHealth" ${state.settings.useHealth ? 'checked' : ''}><span></span></label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-copy"><strong>接收恢复实验建议</strong><span>可以随时暂停，不使用连续签到催促</span></div>
+          <label class="switch"><input type="checkbox" data-setting="suggestions" ${state.settings.suggestions ? 'checked' : ''}><span></span></label>
+        </div>
+        <div class="setting-row">
+          <div class="setting-copy"><strong>保留本机体验记录</strong><span>关闭后本次仍可使用，但不会继续保存</span></div>
+          <label class="switch"><input type="checkbox" data-setting="saveHistory" ${state.settings.saveHistory ? 'checked' : ''}><span></span></label>
+        </div>
+      </section>
+
+      <div class="section-label"><span>AI 采用的记忆</span><span>可随时关闭</span></div>
+      <section class="card card-pad">
+        ${(state.aiMemory || []).length ? state.aiMemory.map((memory) => `
+          <div class="setting-row memory-row">
+            <div class="setting-copy">
+              <strong>${escapeHtml(memory.text)}</strong>
+              <span>${escapeHtml(memory.source)}${memory.enabled ? '' : ' · 已停用'}</span>
+            </div>
+            <label class="switch"><input type="checkbox" data-memory="${escapeHtml(memory.id)}" ${memory.enabled ? 'checked' : ''} aria-label="启用记忆：${escapeHtml(memory.text)}"><span></span></label>
+          </div>
+        `).join('') : '<p style="margin:0;color:var(--muted);font-size:12px;line-height:1.7">完成实验并反馈后，AI 才会形成可编辑的记忆。</p>'}
+        <div class="data-note">这里只展示 AI 会采用的高层偏好，不保存原始对话。关闭一条记忆不会删除你的历史反馈。</div>
+      </section>
+
+      <div class="section-label"><span>关于 AI</span><span>当前为可离线演示</span></div>
+      <section class="card card-pad">
+        <p style="margin:0;color:var(--muted);font-size:11.5px;line-height:1.7">
+          AI 负责理解自然语言状态、从安全活动库中排序并解释推荐；服务端会校验模型只能返回既有活动 ID。
+          未配置模型或断网时，应用自动切换到透明离线规则。
+        </p>
+        <div class="data-table" style="margin-top:12px">
+          <div class="data-row"><span>AI 状态</span><strong>${escapeHtml(aiStatusLabel())}</strong></div>
+          <div class="data-row"><span>服务模式</span><strong>${escapeHtml(state.ai.mode || '尚未连接')}</strong></div>
+          <div class="data-row"><span>模型</span><strong>${escapeHtml(state.ai.model || '未配置')}</strong></div>
+        </div>
+        <button class="secondary-button" type="button" data-action="retry-ai" style="margin-top:13px">检查或连接 AI</button>
+      </section>
+
+      <div class="button-stack">
+        <button class="secondary-button" type="button" data-action="export">导出本机记录 JSON</button>
+        <button class="danger-button" type="button" data-action="reset">清空本机记录</button>
+      </div>
+      <p class="footer-note">网页原型不会直接访问手机健康权限；Android版通过本地原生桥或云端代理连接设备和模型，不提供诊断或治疗建议。</p>
+    `;
+  }
+
+  function openCorrectionSheet() {
+    sheet.innerHTML = `
+      <h2>哪里不太像？</h2>
+      <p>系统会降低对应证据的权重，下一次以你的修正为准。</p>
+      ${E.CORRECTIONS.map((item) => `
+        <button class="correction-option" type="button" data-action="apply-correction" data-value="${item.id}">
+          <span>
+            <strong>${escapeHtml(item.label)}</strong>
+            <span>${escapeHtml(item.detail)}</span>
+          </span>
+        </button>
+      `).join('')}
+      <div class="button-stack">
+        <button class="quiet-button" type="button" data-action="close-sheet">取消</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    sheet.querySelector('button')?.focus();
+  }
+
+  function openPrivacySheet() {
+    sheet.innerHTML = `
+      <h2>这次不推荐</h2>
+      <p>你仍然可以记录自己的状态。小有余力不会把“不做”当成失败，也不会继续催促。</p>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="decline-suggestion">好，今天不打扰</button>
+        <button class="quiet-button" type="button" data-action="close-sheet">取消</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    sheet.querySelector('button')?.focus();
+  }
+
+  function openCustomFeelingSheet() {
+    sheet.innerHTML = `
+      <h2>用自己的话说</h2>
+      <p>不需要选一个标准标签。写一个词或一两句话，AI和推荐会把它当作你的真实表达。</p>
+      <textarea id="customFeelingInput" maxlength="60" placeholder="例如：刚运动完，身体很累，但脑子很兴奋">${escapeHtml(state.checkIn.customFeeling || '')}</textarea>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="save-custom-feeling">记下这个状态</button>
+        <button class="quiet-button" type="button" data-action="close-sheet">取消</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    window.setTimeout(() => document.getElementById('customFeelingInput')?.focus(), 80);
+  }
+
+  function saveCustomFeeling() {
+    const input = document.getElementById('customFeelingInput');
+    const value = String(input?.value || '').trim().slice(0, 60);
+    if (value.length < 2) {
+      toast('请至少写一个词');
+      return;
+    }
+    state.checkIn.feeling = 'custom';
+    state.checkIn.customFeeling = value;
+    clearAiPlan();
+    persist();
+    closeSheet(false);
+    render();
+    toast('已按你的描述记录');
+  }
+
+  function openDataInfoSheet() {
+    const sourceText = state.health.isDemo
+      ? '当前页面使用七天演示穿戴数据，用于展示缺失信息、不确定性和推荐流程；不代表真实用户。'
+      : '当前状态来自你刚刚手动录入或设备桥接的数据。';
+    sheet.innerHTML = `
+      <h2>${state.health.isDemo ? '当前是演示数据' : '当前是我的数据'}</h2>
+      <p>${sourceText}</p>
+      <div class="data-table">
+        <div class="data-row"><span>数据来源</span><strong>${escapeHtml(state.health.source)}</strong></div>
+        <div class="data-row"><span>最后更新</span><strong>${escapeHtml(state.health.lastSync)}</strong></div>
+        <div class="data-row"><span>数据覆盖</span><strong>${Math.round(state.health.coverage * 100)}%</strong></div>
+      </div>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="edit-health-data">手动编辑健康数据</button>
+        <button class="secondary-button" type="button" data-action="read-device">读取智能穿戴设备</button>
+        <button class="quiet-button" type="button" data-action="close-sheet">关闭</button>
+      </div>
+      <p class="footer-note" style="text-align:left">Android 正式版将通过 Health Connect、OPPO健康服务或厂商授权接口读取设备数据；网页原型不能直接访问手机健康权限。</p>
+    `;
+    sheetWrap.hidden = false;
+    sheet.querySelector('button')?.focus();
+  }
+
+  function openHealthEditor() {
+    const health = state.health;
+    const field = (id, label, value, attrs) => `
+      <label class="health-field">
+        <span>${escapeHtml(label)}</span>
+        <input id="${id}" type="number" value="${escapeHtml(value)}" ${attrs}>
+      </label>
+    `;
+    sheet.innerHTML = `
+      <h2>填写我的健康数据</h2>
+      <p>可以填写手表/手环里的数值，也可以手工填入；保存后会标记为“我的数据”，不再标为演示。</p>
+      <div class="health-grid">
+        ${field('healthSleep', '昨夜睡眠（小时）', health.sleepHours, 'min="0" max="16" step="0.1"')}
+        ${field('healthBaseSleep', '平时睡眠（小时）', health.baselineSleepHours, 'min="0" max="16" step="0.1"')}
+        ${field('healthHr', '静息心率（次/分）', health.restingHr, 'min="30" max="220" step="1"')}
+        ${field('healthBaseHr', '平时静息心率', health.baselineRestingHr, 'min="30" max="220" step="1"')}
+        ${field('healthSteps', '近7日日均步数', health.steps7d, 'min="0" max="100000" step="100"')}
+        ${field('healthBaseSteps', '平时日均步数', health.baselineSteps, 'min="0" max="100000" step="100"')}
+        ${field('healthCoverage', '数据覆盖率（%）', Math.round(health.coverage * 100), 'min="0" max="100" step="1"')}
+      </div>
+      <label class="health-field full">
+        <span>未佩戴或缺失时段</span>
+        <input id="healthMissing" type="text" maxlength="60" value="${escapeHtml(health.missingWindow || '')}">
+      </label>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="save-health-data">保存我的数据</button>
+        <button class="quiet-button" type="button" data-action="open-data-info">返回数据说明</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    sheet.querySelector('input,button')?.focus();
+  }
+
+  function saveHealthData() {
+    const readNumber = (id) => Number(document.getElementById(id)?.value);
+    const next = {
+      sleepHours: readNumber('healthSleep'),
+      baselineSleepHours: readNumber('healthBaseSleep'),
+      restingHr: readNumber('healthHr'),
+      baselineRestingHr: readNumber('healthBaseHr'),
+      steps7d: readNumber('healthSteps'),
+      baselineSteps: readNumber('healthBaseSteps'),
+      coverage: readNumber('healthCoverage') / 100,
+      missingWindow: String(document.getElementById('healthMissing')?.value || '').trim().slice(0, 60)
+    };
+    const valid =
+      next.sleepHours >= 0 && next.sleepHours <= 16 &&
+      next.baselineSleepHours >= 0 && next.baselineSleepHours <= 16 &&
+      next.restingHr >= 30 && next.restingHr <= 220 &&
+      next.baselineRestingHr >= 30 && next.baselineRestingHr <= 220 &&
+      next.steps7d >= 0 && next.steps7d <= 100000 &&
+      next.baselineSteps >= 0 && next.baselineSteps <= 100000 &&
+      next.coverage >= 0 && next.coverage <= 1;
+    if (!valid) {
+      toast('有些数值超出合理范围，请检查一下');
+      return;
+    }
+    Object.assign(state.health, next, {
+      source: '手动录入数据',
+      lastSync: '刚刚手动更新',
+      isDemo: false
+    });
+    state.correction = null;
+    clearAiPlan();
+    persist();
+    closeSheet(false);
+    render();
+    toast('我的健康数据已更新');
+  }
+
+  async function readDeviceData() {
+    if (typeof window.HuixueHealth?.readLatest !== 'function') {
+      sheet.innerHTML = `
+        <h2>网页无法直接读取手表</h2>
+        <p>当前是浏览器原型，无法申请 Android Health Connect、OPPO健康服务或小米/华为厂商权限。这不是接口报错，而是运行环境限制。</p>
+        <div class="learned-box">
+          <strong>Android版接入方式</strong>
+          <span>Android 页面通过 HuixueHealth 原生桥调用 Health Connect / OPPO健康服务，授权后返回睡眠、步数、活动量和静息心率，并带上来源与更新时间。</span>
+        </div>
+        <div class="button-stack">
+          <button class="primary-button" type="button" data-action="edit-health-data">先手动填写</button>
+          <button class="quiet-button" type="button" data-action="open-data-info">返回</button>
+        </div>
+      `;
+      sheetWrap.hidden = false;
+      return;
+    }
+    try {
+      const data = await window.HuixueHealth.readLatest();
+      Object.assign(state.health, {
+        sleepHours: Number(data.sleepHours),
+        baselineSleepHours: Number(data.baselineSleepHours ?? state.health.baselineSleepHours),
+        restingHr: Number(data.restingHr),
+        baselineRestingHr: Number(data.baselineRestingHr ?? state.health.baselineRestingHr),
+        steps7d: Number(data.steps7d),
+        baselineSteps: Number(data.baselineSteps ?? state.health.baselineSteps),
+        coverage: Number(data.coverage ?? 1),
+        missingWindow: String(data.missingWindow || ''),
+        source: String(data.source || '智能穿戴设备'),
+        lastSync: String(data.lastSync || '刚刚'),
+        isDemo: false
+      });
+      clearAiPlan();
+      persist();
+      closeSheet(false);
+      render();
+      toast('已读取设备数据');
+    } catch (error) {
+      toast('设备授权失败，可改用手动填写');
+    }
+  }
+
+  function closeSheet(returnFocus) {
+    sheetWrap.hidden = true;
+    sheet.innerHTML = '';
+    if (returnFocus !== false) {
+      document.querySelector('[data-action="open-correction"]')?.focus();
+    }
+  }
+
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    window.clearTimeout(toast._timer);
+    toast._timer = window.setTimeout(() => toastEl.classList.remove('show'), 1900);
+  }
+
+  function formatTime(seconds) {
+    const value = Math.max(0, Number(seconds) || 0);
+    const minutes = Math.floor(value / 60);
+    const rest = value % 60;
+    return String(minutes).padStart(2, '0') + ':' + String(rest).padStart(2, '0');
+  }
+
+  function stopTimer() {
+    if (timerId) window.clearInterval(timerId);
+    timerId = null;
+    state.timer.running = false;
+  }
+
+  function updateTimerView() {
+    const value = document.getElementById('timerValue');
+    const hint = document.getElementById('timerHint');
+    const wrap = document.getElementById('timerWrap');
+    const button = document.getElementById('timerButton');
+    if (!value || !hint || !wrap || !button) return;
+    const progress = state.timer.total
+      ? 100 - (state.timer.remaining / state.timer.total) * 100
+      : 0;
+    value.textContent = formatTime(state.timer.remaining);
+    hint.textContent = state.timer.running ? '正在计时' : '已暂停';
+    wrap.style.setProperty('--progress', progress + '%');
+    button.textContent = state.timer.running ? '暂停计时' : '继续计时';
+    button.dataset.action = state.timer.running ? 'pause-timer' : 'start-timer';
+  }
+
+  function startTimer() {
+    if (timerId) return;
+    if (state.timer.remaining <= 0) {
+      state.timer.remaining = state.timer.total;
+    }
+    state.timer.running = true;
+    render();
+    timerId = window.setInterval(() => {
+      state.timer.remaining = Math.max(0, state.timer.remaining - 1);
+      if (state.timer.remaining <= 0) {
+        stopTimer();
+        toast('时间到了。完成还是提前停止，都由你决定。');
+      }
+      updateTimerView();
+    }, 1000);
+  }
+
+  function pauseTimer() {
+    stopTimer();
+    updateTimerView();
+  }
+
+  function chooseActivity(id) {
+    const chosen = optionSet().find((item) => item.activity.id === id);
+    if (!chosen) return;
+    state.selectedId = id;
+    state.timer = {
+      total: chosen.activity.minutes * 60,
+      remaining: chosen.activity.minutes * 60,
+      running: false
+    };
+    state.screen = 'run';
+    state.feedback = defaultFeedback();
+    state.interactionLog.push({
+      at: new Date().toISOString(),
+      type: 'choose',
+      activityId: id
+    });
+    persist();
+    render();
+  }
+
+  function skipRecommendationSet(index) {
+    const id = String(index);
+    if (!state.skippedIds.includes(id)) state.skippedIds.push(id);
+    state.interactionLog.push({
+      at: new Date().toISOString(),
+      type: 'skip_card',
+      activityId: id
+    });
+    persist();
+    render();
+    toast('已换一张，不会记录为失败');
+  }
+
+  function submitFeedback() {
+    if (!state.feedback.calm) {
+      toast('请先选择放松程度');
+      return;
+    }
+    if (!state.feedback.energy) {
+      toast('请先选择精力变化');
+      return;
+    }
+    if (!state.feedback.repeat) {
+      toast('请选择以后是否愿意再试');
+      return;
+    }
+    if (!state.feedback.interest) {
+      toast('请选择这次有没有带来一点兴趣');
+      return;
+    }
+    const note = document.getElementById('feedbackNote');
+    state.feedback.note = note ? note.value.trim() : '';
+    const record = E.applyFeedback(state.history, state.selectedId, state.feedback);
+    rememberFeedback(record);
+    state.lastResult = Object.assign({ type: 'feedback' }, E.resultMessage(record, state.history));
+    state.interactionLog.push({
+      at: new Date().toISOString(),
+      type: 'feedback',
+      activityId: state.selectedId,
+      calm: state.feedback.calm,
+      energy: state.feedback.energy,
+      burden: state.feedback.burden,
+      repeat: state.feedback.repeat,
+      interest: state.feedback.interest
+    });
+    stopTimer();
+    state.screen = 'result';
+    persist();
+    render();
+  }
+
+  function upsertMemory(memory) {
+    if (!Array.isArray(state.aiMemory)) state.aiMemory = [];
+    const existing = state.aiMemory.find((item) => item.id === memory.id);
+    if (existing) {
+      Object.assign(existing, memory, { enabled: true });
+    } else {
+      state.aiMemory.unshift(Object.assign({ enabled: true }, memory));
+    }
+    state.aiMemory = state.aiMemory.slice(0, 8);
+  }
+
+  function rememberFeedback(record) {
+    const negative =
+      record.calm === 'worse' ||
+      record.energy === 'worse' ||
+      Number(record.burden) >= 4 ||
+      record.repeat === 'no';
+    if (negative) {
+      upsertMemory({
+        id: 'avoid-' + record.activityId,
+        type: 'avoid-activity',
+        value: record.activityId,
+        text: '当前状态下，减少“' + record.activityName + '”',
+        source: '来自你在本次实验后的明确反馈'
+      });
+      return;
+    }
+    if (record.calm === 'better') {
+      upsertMemory({
+        id: 'prefer-' + record.category,
+        type: 'prefer-category',
+        value: record.category,
+        text: (E.CATEGORY_LABELS[record.category] || record.category) + '类通常更容易让我恢复',
+        source: '来自最近一次正向体验'
+      });
+    }
+    if (record.interest && record.interest !== 'restore') {
+      upsertMemory({
+        id: 'interest-' + record.activityId,
+        type: 'interest-activity',
+        value: record.activityId,
+        text: '“' + record.activityName + '”让我愿意继续探索',
+        source: '来自最近一次兴趣反馈'
+      });
+    }
+  }
+
+  function declineSuggestion() {
+    state.interactionLog.push({
+      at: new Date().toISOString(),
+      type: 'decline'
+    });
+    state.lastResult = {
+      type: 'skip',
+      title: '好，今天不打扰你',
+      body: '有时不行动也是当前最合适的选择。你可以随时回来再试一次。'
+    };
+    stopTimer();
+    closeSheet(false);
+    state.screen = 'result';
+    persist();
+    render();
+  }
+
+  function exportData() {
+    const data = Object.assign(E.exportState(state.history, state.settings), {
+      aiMemory: state.aiMemory,
+      aiNote: state.ai.note
+    });
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'huixue-lab-records.json';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    toast('记录已导出');
+  }
+
+  function resetData() {
+    if (!window.confirm('确定清空本机的实验记录吗？这个原型没有云端备份。')) return;
+    stopTimer();
+    state.history = [];
+    state.aiMemory = [];
+    state.health = defaultHealth();
+    state.checkIn = Object.assign({}, E.DEFAULT_CHECKIN);
+    state.chat = { messages: [], loading: false, error: null, lastPlan: null };
+    state.interactionLog = [];
+    state.selectedId = null;
+    state.lastResult = null;
+    state.screen = 'home';
+    state.tab = 'home';
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (error) {
+      // 无可清除的本地记录。
+    }
+    render();
+    toast('本机记录已清空');
+  }
+
+  function setCheckIn(field, value) {
+    if (field === 'energy' || field === 'minutes') {
+      state.checkIn[field] = Number(value);
+    } else {
+      state.checkIn[field] = value;
+    }
+    if (field === 'feeling' && value !== 'custom') {
+      delete state.checkIn.customFeeling;
+    }
+    clearAiPlan();
+    persist();
+    render();
+  }
+
+  function onAction(action, target) {
+    switch (action) {
+      case 'set-feeling':
+        setCheckIn('feeling', target.dataset.value);
+        break;
+      case 'open-custom-feeling':
+        openCustomFeelingSheet();
+        break;
+      case 'save-custom-feeling':
+        saveCustomFeeling();
+        break;
+      case 'set-energy':
+        setCheckIn('energy', target.dataset.value);
+        break;
+      case 'set-minutes':
+        setCheckIn('minutes', target.dataset.value);
+        break;
+      case 'set-social':
+        setCheckIn('social', target.dataset.value);
+        break;
+      case 'open-correction':
+        openCorrectionSheet();
+        break;
+      case 'open-data-info':
+        openDataInfoSheet();
+        break;
+      case 'edit-health-data':
+        openHealthEditor();
+        break;
+      case 'save-health-data':
+        saveHealthData();
+        break;
+      case 'read-device':
+        readDeviceData();
+        break;
+      case 'apply-correction':
+        state.correction = target.dataset.value;
+        clearAiPlan();
+        state.interactionLog.push({
+          at: new Date().toISOString(),
+          type: 'correction',
+          value: state.correction
+        });
+        persist();
+        closeSheet(false);
+        render();
+        toast('已经按你的修正调整');
+        break;
+      case 'close-sheet':
+        closeSheet();
+        break;
+      case 'show-privacy':
+        openPrivacySheet();
+        break;
+      case 'open-options':
+        if (!state.settings.suggestions) {
+          toast('你已暂停主动建议');
+          return;
+        }
+        state.skippedIds = [];
+        clearAiPlan();
+        state.ai.fallbackUsed = true;
+        state.screen = 'options';
+        render();
+        break;
+      case 'generate-ai':
+        generateAiPlan();
+        break;
+      case 'open-chat':
+        openChat(state.ai.note || '');
+        break;
+      case 'send-chat':
+        sendChat();
+        break;
+      case 'chat-starter':
+        sendChat(target.dataset.value);
+        break;
+      case 'apply-chat-plan':
+        applyChatPlan(target.dataset.value);
+        break;
+      case 'clear-chat':
+        clearChat();
+        break;
+      case 'focus-ai': {
+        const card = document.querySelector('[aria-label="AI 恢复向导"]');
+        card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        window.setTimeout(() => document.getElementById('aiNote')?.focus(), 260);
+        break;
+      }
+      case 'retry-ai':
+        closeSheet(false);
+        checkAiConnection().finally(() => {
+          render();
+          if (state.ai.status === 'ready') toast('AI 服务已连接');
+          else openAiSetupSheet();
+        });
+        break;
+      case 'open-offline-options':
+        closeSheet(false);
+        clearAiPlan();
+        state.ai.fallbackUsed = true;
+        state.skippedIds = [];
+        state.tab = 'home';
+        state.screen = 'options';
+        render();
+        break;
+      case 'back-home':
+        stopTimer();
+        state.screen = 'home';
+        state.tab = 'home';
+        render();
+        break;
+      case 'back-options':
+        stopTimer();
+        state.skippedIds = [];
+        state.screen = 'options';
+        render();
+        break;
+      case 'back-run':
+        state.screen = 'run';
+        render();
+        break;
+      case 'choose-activity':
+        chooseActivity(target.dataset.value);
+        break;
+      case 'next-set':
+        skipRecommendationSet(target.dataset.value);
+        break;
+      case 'decline-suggestion':
+        declineSuggestion();
+        break;
+      case 'start-timer':
+        startTimer();
+        break;
+      case 'pause-timer':
+        pauseTimer();
+        break;
+      case 'finish-run':
+        stopTimer();
+        state.screen = 'feedback';
+        render();
+        break;
+      case 'feedback-choice':
+        state.feedback[target.dataset.group] = target.dataset.value;
+        render();
+        break;
+      case 'submit-feedback':
+        submitFeedback();
+        break;
+      case 'view-map':
+        state.tab = 'map';
+        state.screen = 'home';
+        render();
+        break;
+      case 'export':
+        exportData();
+        break;
+      case 'reset':
+        resetData();
+        break;
+      default:
+        break;
+    }
+  }
+
+  document.addEventListener('click', (event) => {
+    const tab = event.target.closest('[data-tab]');
+    if (tab) {
+      stopTimer();
+      state.tab = tab.dataset.tab;
+      state.screen = 'home';
+      render();
+      return;
+    }
+
+    const target = event.target.closest('[data-action]');
+    if (!target) return;
+    onAction(target.dataset.action, target);
+  });
+
+  document.addEventListener('change', (event) => {
+    const input = event.target;
+    if (input.matches('[data-memory]')) {
+      const memory = state.aiMemory.find((item) => item.id === input.dataset.memory);
+      if (memory) memory.enabled = input.checked;
+      clearAiPlan();
+      persist();
+      render();
+      toast(input.checked ? 'AI 将参考这条记忆' : 'AI 不再使用这条记忆');
+      return;
+    }
+    if (input.matches('[data-setting]')) {
+      state.settings[input.dataset.setting] = input.checked;
+      if (input.dataset.setting === 'useHealth') clearAiPlan();
+      if (input.dataset.setting === 'saveHistory' && !input.checked) {
+        toast('本次仍可用，但之后的改动不会继续保存');
+      }
+      persist();
+      render();
+    }
+  });
+
+  document.addEventListener('input', (event) => {
+    if (event.target.id === 'aiNote') {
+      state.ai.note = event.target.value;
+    }
+    if (event.target.id === 'burdenRange') {
+      state.feedback.burden = Number(event.target.value);
+      const value = document.getElementById('burdenValue');
+      if (value) value.textContent = state.feedback.burden + ' / 5';
+    }
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.target.id === 'chatInput' && event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      sendChat();
+      return;
+    }
+    if (event.key === 'Escape' && !sheetWrap.hidden) closeSheet();
+  });
+
+  render();
+  checkAiConnection().finally(() => {
+    if (state.tab === 'home' && state.screen === 'home') render();
+  });
+})();
+

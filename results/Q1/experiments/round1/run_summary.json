@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "question_id": "Q1",
+  "round": 1,
+  "status": "prototype_pass_with_conditional_real_world_scope",
+  "run_at": "2026-12-14T21:18:32+08:00",
+  "approved_methods": [
+    {
+      "role": "main",
+      "method_id": "M1_context_feedback_ranking",
+      "status": "executed"
+    },
+    {
+      "role": "baseline",
+      "method_id": "B1_fixed_low_burden_list",
+      "status": "executed"
+    },
+    {
+      "role": "fallback",
+      "method_id": "F1_reduce_or_decline_recommendation",
+      "status": "implemented_not_triggered_in_default_scenario"
+    }
+  ],
+  "inputs": {
+    "health_data": "explicitly labelled seven-day demo data",
+    "check_in": "feeling, energy, available minutes and social preference",
+    "history": "four synthetic seed records with positive and negative outcomes"
+  },
+  "outputs": {
+    "prototype": "deliverables/回血实验室/index.html",
+    "source": "prototype_huixue/src",
+    "screenshots": "prototype_huixue/screenshots",
+    "risk_probe": "methods/Q1/probes/risk_probe_summary.json",
+    "code_review": "code/Q1/reviews/q1_javascript_review.json"
+  },
+  "metric_summary": {
+    "engine_tests": "PASS",
+    "ai_server_contract_tests": "PASS",
+    "ai_browser_flow_tests": "PASS",
+    "ai_multi_turn_chat_tests": "PASS",
+    "ai_clarify_before_recommend_test": "PASS",
+    "offline_ai_fallback_test": "PASS",
+    "interest_exploration_test": "PASS",
+    "editable_ai_memory_test": "PASS",
+    "browser_comment_fixes_test": "PASS",
+    "manual_health_data_test": "PASS",
+    "custom_state_input_test": "PASS",
+    "browser_flow_tests": "PASS",
+    "skip_replacement_test": "PASS",
+    "syntax_checks": "PASS",
+    "scenarios_checked": 3,
+    "unique_main_recommendation_sets": 3,
+    "baseline_options_checked": 9,
+    "recommendation_operations": 5000,
+    "recommendation_elapsed_ms": 23.8,
+    "average_recommendation_ms": 0.005,
+    "horizontal_overflow": false,
+    "tested_widths_px": [
+      320,
+      430,
+      768
+    ]
+  },
+  "environment": {
+    "node_version": "24.18.0",
+    "browser": "Google Chrome headless",
+    "platform": "Windows",
+    "network_required_for_offline_core": false,
+    "network_required_for_live_ai": true
+  },
+  "warnings": [
+    "Default health values are demo data; the prototype also supports manual entry but has no live device connection.",
+    "No Android SDK, Health Connect device integration or OPPO SDK integration was available for this round.",
+    "No exam-week user testing was performed.",
+    "The live AI integration was not called because no DeepSeek/OpenAI-compatible API key is configured. AI server and UI tests used the explicitly labelled deterministic mock provider."
+  ],
+  "fallback_trigger_state": {
+    "triggered": false,
+    "recorded_trigger": "Use only subjective check-in or reduce recommendations if real-device data is unavailable or the user declines suggestions."
+  },
+  "claim_scope": "The run proves software feasibility and non-degenerate prototype behavior only. It does not establish health, clinical or causal effectiveness."
+}
+

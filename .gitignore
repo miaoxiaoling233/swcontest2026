@@ -1,0 +1,39 @@
+# Local environments and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.keystore
+*.jks
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Runtime and build caches
+node_modules/
+__pycache__/
+*.pyc
+*.log
+tmp/
+
+# Official contest attachments and downloaded papers
+reference/
+workspace/papers/*.html
+workspace/papers/*_extracted.txt
+
+# Superseded explorations kept locally
+prototype/
+deliverables/prototype/
+deliverables/prototypes/
+scripts/
+deliverables/01_AI+健康赛道_方向选择指南.docx
+deliverables/02_项目计划书_来劲_初稿.docx
+deliverables/03_零基础开发手册.docx
+deliverables/04_赛题理解复核与创新点提案.docx
+deliverables/05_产品方向汇总_团队讨论版.md
+

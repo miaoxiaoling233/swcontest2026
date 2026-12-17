@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "question_id": "Q1",
+  "language": "javascript",
+  "artifact_scope": "回血实验室初赛网页原型",
+  "reviewed_at": "2026-12-14T21:18:32+08:00",
+  "reviewed_files": [
+    "prototype_huixue/src/engine.js",
+    "prototype_huixue/src/app.js",
+    "prototype_huixue/test_engine.js",
+    "prototype_huixue/ui_test.js",
+    "prototype_huixue/risk_probe.js",
+    "prototype_huixue/server.mjs",
+    "prototype_huixue/server_test.js",
+    "deliverables/回血实验室/index.html"
+  ],
+  "checks": {
+    "syntax": {
+      "status": "PASS",
+      "evidence": "Node --check passed for engine.js, app.js, ui_test.js, risk_probe.js and build.mjs."
+    },
+    "input_contract": {
+      "status": "PASS",
+      "evidence": "Recommendation rejects activities beyond available minutes and required social contact; low-energy input excludes higher-load activities."
+    },
+    "method_alignment": {
+      "status": "PASS",
+      "evidence": "The implementation separates wearable clues from subjective check-in, exposes user correction, supports multi-turn AI conversation with bounded history, allows clarification before recommendations, constrains AI output to known activity IDs, carries interest signals into follow-up exploration, exposes editable AI memory and applies immediate cooldown after strong negative feedback."
+    },
+    "ai_provider_contract": {
+      "status": "PASS",
+      "evidence": "The local service keeps API credentials out of the browser, supports DeepSeek/OpenAI-compatible endpoints, validates model JSON, rejects unknown activity IDs and exposes an explicit offline mode when no key is configured."
+    },
+    "reproducibility": {
+      "status": "PASS",
+      "evidence": "Deterministic demo data, fixed seed history and Node tests reproduce state summaries, recommendations, feedback updates and the OpenAI-compatible server contract under an explicit mock provider."
+    },
+    "output_contract": {
+      "status": "PASS",
+      "evidence": "Main and baseline each return three legal options; the UI exposes feedback, no-suggestion, custom state entry, editable health data, a clickable data-source explanation, device bridge entry, local export and reset; demo data is explicitly labelled."
+    }
+  },
+  "findings": [
+    {
+      "severity": "LIMITATION",
+      "finding": "The artifact is a local web prototype, not an Android APK.",
+      "impact": "Competition platform compliance and real Health Connect or OPPO SDK integration remain untested."
+    },
+    {
+      "severity": "LIMITATION",
+      "finding": "The recommendation rules and activity library have not been evaluated with exam-week students.",
+      "impact": "Current metrics support software feasibility only, not user effectiveness or health benefit."
+    },
+    {
+      "severity": "LIMITATION",
+      "finding": "The AI server supports DeepSeek/OpenAI-compatible live calls, but no live model credential is configured in this environment.",
+      "impact": "The interface and server contract were tested with an explicit mock provider; live model quality, latency and provider-specific behaviour remain unverified."
+    }
+  ],
+  "verdict": "PASS_FOR_PROTOTYPE_WITH_LIMITATIONS"
+}
+

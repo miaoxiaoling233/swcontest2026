@@ -1,0 +1,214 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
+const { chromium } = require('playwright');
+
+(async () => {
+  const root = __dirname;
+  const shots = path.join(root, 'screenshots');
+  fs.mkdirSync(shots, { recursive: true });
+  const port = 4190;
+  const baseUrl = 'http://127.0.0.1:' + port;
+  const server = spawn(process.execPath, ['server.mjs'], {
+    cwd: root,
+    env: Object.assign({}, process.env, {
+      PORT: String(port),
+      AI_PROVIDER: 'mock'
+    }),
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  let serverOutput = '';
+  server.stdout.on('data', (chunk) => { serverOutput += chunk.toString(); });
+  server.stderr.on('data', (chunk) => { serverOutput += chunk.toString(); });
+  process.on('exit', () => server.kill());
+
+  let ready = false;
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    try {
+      await new Promise((resolve, reject) => {
+        const request = http.get(baseUrl + '/api/ai/health', (response) => {
+          response.resume();
+          if (response.statusCode === 200) resolve();
+          else reject(new Error('HTTP ' + response.statusCode));
+        });
+        request.setTimeout(1000, () => request.destroy(new Error('timeout')));
+        request.on('error', reject);
+      });
+      ready = true;
+      break;
+    } catch {
+      // Server is still starting.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  if (!ready) throw new Error('UI test server failed:\n' + serverOutput);
+
+  const browser = await chromium.launch({
+    headless: true,
+    executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+  });
+  const page = await browser.newPage({
+    viewport: { width: 430, height: 900 },
+    deviceScaleFactor: 2
+  });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+
+  await page.goto(baseUrl);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+
+  await page.getByRole('heading', { name: '给此刻的你，留一点余力' }).waitFor();
+  await page.getByText('用几分钟，选一个现在做得到的小方法').waitFor();
+  await page.locator('#dataBadge').click();
+  await page.getByRole('heading', { name: '当前是演示数据' }).waitFor();
+  await page.getByRole('button', { name: '关闭' }).click();
+  assert.equal(await page.getByRole('button', { name: /疲惫/ }).getAttribute('aria-pressed'), 'true');
+  await page.getByText('接口演示').first().waitFor();
+  await page.getByRole('button', { name: '打开 AI 向导' }).waitFor();
+  await page.getByRole('button', { name: '自己写' }).click();
+  await page.getByPlaceholder(/刚运动完/).fill('刚运动完，脑子还有点兴奋');
+  await page.getByRole('button', { name: '记下这个状态' }).click();
+  await page.getByRole('button', { name: /刚运动完，脑子还有点兴奋/ }).waitFor();
+  await page.screenshot({ path: path.join(shots, '01-home.png'), fullPage: true });
+
+  await page.getByRole('button', { name: /紧绷/ }).click();
+  await page.getByRole('button', { name: '这和我不太像' }).click();
+  await page.getByRole('button', { name: /我刚运动完/ }).click();
+  await page.getByText('已按“我刚运动完”修正').waitFor();
+  await page.screenshot({ path: path.join(shots, '02-corrected.png'), fullPage: true });
+
+  await page.locator('[data-tab="chat"]').click();
+  await page.getByRole('heading', { name: '先聊聊，再一起做件小事' }).waitFor();
+  await page.locator('#chatInput').fill('考试周很累，不想说话，但也不想完全停下来。');
+  await page.getByRole('button', { name: '发送' }).click();
+  await page.getByText('我听到').first().waitFor();
+  assert.equal(await page.locator('.chat-message.assistant').count(), 2);
+  assert.equal(await page.getByRole('button', { name: '查看小余选择的三个实验' }).count(), 0);
+  await page.screenshot({ path: path.join(shots, '02b-chat.png'), fullPage: true });
+  await page.locator('#chatInput').fill('我不想说话，但也不想完全停下来，给我几个方案吧。');
+  await page.getByRole('button', { name: '发送' }).click();
+  await page.getByRole('button', { name: '查看小余选择的三个实验' }).waitFor();
+  await page.screenshot({ path: path.join(shots, '02c-chat-plan.png'), fullPage: true });
+  await page.getByRole('button', { name: '查看小余选择的三个实验' }).click();
+  await page.getByRole('heading', { name: 'AI 选出的三次实验' }).waitFor();
+  await page.getByText('AI 接口演示').waitFor();
+  await page.getByText('AI 听到的状态信号').waitFor();
+  await page.getByText('仍然不确定').waitFor();
+  assert.equal(await page.locator('.option-card').count(), 3);
+  const firstOption = await page.locator('.option-card h3').first().textContent();
+  await page.locator('[data-action="next-set"]').first().click();
+  const replacement = await page.locator('.option-card h3').first().textContent();
+  assert.notEqual(replacement, firstOption, '跳过应真正替换当前卡片');
+  assert.equal(await page.locator('.option-card').count(), 3);
+  await page.screenshot({ path: path.join(shots, '03-options.png'), fullPage: true });
+
+  await page.locator('[data-action="choose-activity"]').first().click();
+  await page.getByRole('heading', { name: '正在进行' }).waitFor();
+  const before = await page.locator('#timerValue').textContent();
+  await page.getByRole('button', { name: '开始计时' }).click();
+  await page.waitForTimeout(1200);
+  const after = await page.locator('#timerValue').textContent();
+  assert.notEqual(before, after);
+  await page.screenshot({ path: path.join(shots, '04-running.png'), fullPage: true });
+
+  await page.getByRole('button', { name: /我做完了/ }).click();
+  await page.getByRole('heading', { name: '完成后，记下变化' }).waitFor();
+  await page.locator('[data-action="feedback-choice"][data-group="calm"][data-value="better"]').click();
+  await page.locator('[data-action="feedback-choice"][data-group="energy"][data-value="same"]').click();
+  await page.locator('[data-action="feedback-choice"][data-group="repeat"][data-value="yes"]').click();
+  await page.locator('[data-action="feedback-choice"][data-group="interest"][data-value="curious"]').click();
+  await page.getByPlaceholder(/例如：不想说话/).fill('比想象中容易开始');
+  await page.screenshot({ path: path.join(shots, '05-feedback.png'), fullPage: true });
+  await page.getByRole('button', { name: '记入我的回血图谱' }).click();
+  await page.getByText('这次实验已记下').waitFor();
+  await page.getByText('续航新线索').waitFor();
+  await page.screenshot({ path: path.join(shots, '06-result.png'), fullPage: true });
+
+  await page.getByRole('button', { name: '看看我的回血足迹' }).click();
+  await page.getByRole('heading', { name: '回血足迹' }).waitFor();
+  assert.ok((await page.locator('.timeline-item').count()) >= 1);
+  await page.getByText('续航线索').first().waitFor();
+  assert.ok((await page.locator('.explore-row').count()) >= 1);
+  await page.screenshot({ path: path.join(shots, '07-map.png'), fullPage: true });
+
+  await page.getByRole('button', { name: '我的' }).click();
+  await page.getByRole('heading', { name: '我的设置' }).waitFor();
+  await page.getByText('AI 采用的记忆').waitFor();
+  await page.locator('label.switch:has(input[data-memory])').first().click();
+  const storedMemory = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('huixue-lab-v1'));
+    return saved.aiMemory[0].enabled;
+  });
+  assert.equal(storedMemory, false, '关闭 AI 记忆后应保存用户选择');
+  await page.getByRole('button', { name: '手动填写我的健康数据' }).click();
+  await page.getByRole('heading', { name: '填写我的健康数据' }).waitFor();
+  await page.locator('#healthSleep').fill('7.2');
+  await page.locator('#healthSteps').fill('6100');
+  await page.getByRole('button', { name: '保存我的数据' }).click();
+  await page.getByText('我的健康数据已更新').waitFor();
+  assert.equal(await page.locator('#dataBadge').textContent(), '我的数据');
+  await page.getByRole('button', { name: '读取智能穿戴设备' }).click();
+  await page.getByRole('heading', { name: '网页无法直接读取手表' }).waitFor();
+  await page.getByRole('button', { name: '先手动填写' }).waitFor();
+  await page.screenshot({ path: path.join(shots, '08-settings.png'), fullPage: true });
+
+  const metrics = await page.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    viewport: window.innerWidth,
+    appTextLength: document.getElementById('app').textContent.length
+  }));
+  assert.equal(metrics.width, metrics.viewport, '页面不应出现横向溢出');
+  assert.deepEqual(errors, [], '不应出现未处理的前端错误');
+
+  const narrow = await browser.newPage({ viewport: { width: 320, height: 700 }, deviceScaleFactor: 2 });
+  await narrow.goto(baseUrl);
+  await narrow.evaluate(() => localStorage.clear());
+  await narrow.reload();
+  await narrow.getByRole('heading', { name: '给此刻的你，留一点余力' }).waitFor();
+  const narrowMetrics = await narrow.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    viewport: window.innerWidth
+  }));
+  assert.equal(narrowMetrics.width, narrowMetrics.viewport, '320px 宽度不应横向溢出');
+  await narrow.screenshot({ path: path.join(shots, '09-narrow.png'), fullPage: true });
+
+  const wide = await browser.newPage({ viewport: { width: 768, height: 900 }, deviceScaleFactor: 1 });
+  await wide.goto(baseUrl);
+  const wideMetrics = await wide.evaluate(() => ({
+    width: document.documentElement.scrollWidth,
+    viewport: window.innerWidth
+  }));
+  assert.equal(wideMetrics.width, wideMetrics.viewport, '桌面宽度不应横向溢出');
+
+  const offline = await browser.newPage({ viewport: { width: 430, height: 900 }, deviceScaleFactor: 2 });
+  const appPath = path.resolve(root, '..', 'deliverables', '回血实验室', 'index.html');
+  await offline.goto(pathToFileURL(appPath).href);
+  await offline.getByRole('heading', { name: '给此刻的你，留一点余力' }).waitFor();
+  await offline.getByText('未连接').first().waitFor();
+  await offline.locator('[data-tab="chat"]').click();
+  await offline.getByRole('heading', { name: '先聊聊，再一起做件小事' }).waitFor();
+  await offline.locator('#chatInput').fill('我现在有点累。');
+  await offline.getByRole('button', { name: '发送' }).click();
+  await offline.getByRole('heading', { name: '连接真实 AI 模型' }).waitFor();
+  await offline.getByRole('button', { name: '先用离线规则', exact: true }).click();
+  await offline.getByRole('heading', { name: '三次低负担实验' }).waitFor();
+  await offline.screenshot({ path: path.join(shots, '10-offline-fallback.png'), fullPage: true });
+
+  await browser.close();
+  server.kill();
+  console.log('UI tests passed');
+  console.log(JSON.stringify({ metrics, narrowMetrics, wideMetrics }));
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
+

@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "question_id": "Q1",
+  "scope": "回血实验室初赛网页原型",
+  "generated_at": "2026-12-13T16:16:52.513Z",
+  "executability": {
+    "verdict": "PASS",
+    "evidence": "主方案和固定基线在三个状态场景中均返回三个合法选项；逻辑与浏览器端流程测试通过。"
+  },
+  "data_coverage": {
+    "verdict": "CONDITIONAL",
+    "evidence": "当前健康数据为七天演示数据，覆盖率为 84%，并显式标注 15:00-18:00 缺口；真实设备接入尚未验证。"
+  },
+  "assumption_checks": {
+    "verdict": "PASS",
+    "evidence": [
+      "手表数据只作为状态线索，不作为情绪或临床诊断。",
+      "用户可以纠正状态判断；选择“手表数据不准”时仅使用主观签到。",
+      "活动库只包含低风险短时活动，推荐同时受时间、精力和社交意愿约束。"
+    ]
+  },
+  "output_degeneracy": {
+    "verdict": "PASS",
+    "evidence": {
+      "scenario_count": 3,
+      "unique_main_recommendation_sets": 3,
+      "unique_activities_seen": 6,
+      "baseline_options_checked": 9
+    }
+  },
+  "perturbation_sensitivity": {
+    "verdict": "PASS",
+    "evidence": "将状态从疲惫/独处改为紧绷/五分钟，或尚可/二十分钟/可结伴时，推荐集合发生变化；最近一次强负反馈会立即冷却相应活动。"
+  },
+  "scale_check": {
+    "verdict": "PASS",
+    "operations": 5000,
+    "elapsed_ms": 23.8,
+    "average_ms": 0.005,
+    "memory_note": "纯本地规则，活动库为十项，不含模型推理。"
+  },
+  "verdict": "CONDITIONAL",
+  "verdict_reason": "初赛演示原型可运行且推荐非退化；真实手表数据、Android 集成和考试周用户试验尚未完成。",
+  "fallback_trigger": "若 OPPO/Health Connect 或现有手表数据不可读取，则继续使用明确标注的演示数据或用户主动签到，不声称实时设备能力。"
+}

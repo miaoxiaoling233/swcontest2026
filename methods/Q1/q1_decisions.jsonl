@@ -1,0 +1,2 @@
+{"schema_version":1,"decision_id":"q1_method_choice","decision_type":"method_choice","status":"DECIDED","decided_by":"human","captured_in_mode":"learning","choice":"M1_context_feedback_ranking","rationale":"用户表示“先做个作品出来”。","evidence_refs":["methods/Q1/probes/risk_probe_summary.json","prototype_huixue/test_engine.js"],"decided_at":"2026-12-14T00:17:28+08:00","supersedes":null,"prototype_scope":"web_prototype_with_demo_data"}
+

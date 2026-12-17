@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "question_id": "Q1",
+  "rigor_profile": "lean",
+  "current_gate": "G3",
+  "status": "prototype_code_and_experiment_reviewed_waiting_real_world_validation",
+  "artifacts": {
+    "parse": "planning/parse/problem_parse.json",
+    "classification": "planning/classification/problem_classification.json",
+    "framing_decisions": "planning/framing_decisions.jsonl",
+    "literature_analysis": "workspace/papers/related_paper_analysis.md",
+    "github_project_scan": "workspace/research/github_project_scan.md",
+    "method_card": "methods/Q1/q1_method_card.md",
+    "decision_ledger": "methods/Q1/q1_decisions.jsonl",
+    "risk_probe": "methods/Q1/probes/risk_probe_summary.json",
+    "prototype": "deliverables/回血实验室/index.html",
+    "latest_run": "results/Q1/experiments/round1/run_summary.json",
+    "code_review": "code/Q1/reviews/q1_javascript_review.json"
+  },
+  "allowed": {
+    "code_generation": true,
+    "freeze": false,
+    "paper_writing": false,
+    "final_assembly": false
+  },
+  "blockers": [
+    "The current runnable artifact is a web prototype with explicitly labeled demo data; it is not yet an Android APK.",
+    "Android implementation route and wearable data access have not been tested; OPPO SDK scope and Xiaomi/Huawei compatibility remain unverified.",
+    "Exam-week user testing and final success thresholds remain incomplete."
+  ],
+  "next_action": {
+    "owner": "human",
+    "skill": "decision-prompt-builder",
+    "reason": "Confirm the exam-week pilot's success threshold and acceptable failure before Android migration."
+  },
+  "updated_at": "2026-12-14T00:31:49+08:00"
+}

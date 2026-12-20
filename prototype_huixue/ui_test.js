@@ -142,6 +142,12 @@ const { chromium } = require('playwright');
 
   await page.locator('[data-tab="plan"]').click();
   await page.getByRole('heading', { name: '先排重要的事，再给余力留位置' }).waitFor();
+  await page.getByRole('button', { name: '＋ 添加我的常见场景' }).click();
+  await page.getByRole('heading', { name: '添加我的常见场景' }).waitFor();
+  await page.locator('#scenarioName').fill('开题汇报');
+  await page.locator('#scenarioHint').fill('查资料、做汇报、听反馈');
+  await page.getByRole('button', { name: '保存场景' }).click();
+  await page.locator('.scenario-select').filter({ hasText: '开题汇报' }).waitFor();
   await page.locator('[data-action="set-scenario"][data-value="paper"]').click();
   await page.getByRole('button', { name: '载入场景示例' }).click();
   await page.getByText('整理文献综述').waitFor();
@@ -168,6 +174,10 @@ const { chromium } = require('playwright');
     buffer: Buffer.from(ics, 'utf8')
   });
   await page.getByText('比赛材料提交').waitFor();
+  await page.evaluate(() => {
+    document.getElementById('app').scrollTop = 0;
+  });
+  await page.screenshot({ path: path.join(shots, '11a-plan-top.png'), fullPage: true });
   await page.getByRole('button', { name: '让小余生成安排草案' }).click();
   await page.locator('.plan-result-card').waitFor();
   assert.ok((await page.locator('.plan-block').count()) >= 1);
@@ -176,8 +186,23 @@ const { chromium } = require('playwright');
     '计划草案应包含恢复窗口'
   );
   await page.screenshot({ path: path.join(shots, '11-plan.png'), fullPage: true });
+  await page.locator('[data-action="toggle-home-scenario"][data-value="exam"]').click();
+  await page.locator('[data-tab="home"]').click();
+  await page.locator('.home-scenario').filter({ hasText: '开题汇报' }).waitFor();
+  assert.equal(
+    await page.locator('.home-scenario').filter({ hasText: '考试周' }).count(),
+    0,
+    '从首页移除的场景不应继续显示'
+  );
+  await page.screenshot({ path: path.join(shots, '12-home-scenarios.png'), fullPage: true });
+  await page.locator('.home-scenario').filter({ hasText: '开题汇报' }).click();
+  await page.getByRole('heading', { name: '先排重要的事，再给余力留位置' }).waitFor();
+  assert.equal(
+    await page.locator('[data-action="set-scenario"][data-value^="custom-"]').getAttribute('aria-pressed'),
+    'true'
+  );
 
-  await page.getByRole('button', { name: '我的' }).click();
+  await page.getByRole('button', { name: '我的', exact: true }).click();
   await page.getByRole('heading', { name: '我的设置' }).waitFor();
   await page.getByText('AI 采用的记忆').waitFor();
   await page.locator('label.switch:has(input[data-memory])').first().click();

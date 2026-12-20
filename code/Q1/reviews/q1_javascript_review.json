@@ -3,7 +3,7 @@
   "question_id": "Q1",
   "language": "javascript",
   "artifact_scope": "回血实验室初赛网页原型",
-  "reviewed_at": "2026-12-20T16:31:46+08:00",
+  "reviewed_at": "2026-12-20T16:42:58+08:00",
   "reviewed_files": [
     "prototype_huixue/src/engine.js",
     "prototype_huixue/src/app.js",
@@ -37,7 +37,7 @@
     },
     "output_contract": {
       "status": "PASS",
-      "evidence": "Main and baseline each return three legal options; the UI exposes feedback, no-suggestion, custom state entry, editable health data, task/ICS import, user-controlled rest boundaries, optional AI plans, a clickable data-source explanation, device bridge entry, local export and reset; demo data is explicitly labelled."
+      "evidence": "Main and baseline each return three legal options; the UI exposes feedback, no-suggestion, custom state entry, editable health data, custom task scenarios that can be pinned to the home page, task/ICS import, user-controlled rest boundaries, optional AI plans, a clickable data-source explanation, device bridge entry, local export and reset; demo data is explicitly labelled."
     }
   },
   "findings": [

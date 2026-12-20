@@ -1167,9 +1167,135 @@ textarea {
   color: var(--violet);
 }
 
-.scenario-row .chip {
-  flex: 1 1 calc(50% - 7px);
+.home-scenarios {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.home-scenario {
+  min-height: 64px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
   text-align: left;
+  cursor: pointer;
+}
+
+.home-scenario.active {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.home-scenario strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.home-scenario span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+.home-scenario-empty {
+  grid-column: 1 / -1;
+  padding: 13px;
+  border: 1px dashed var(--line);
+  border-radius: 13px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.scenario-manager-card {
+  padding: 14px;
+}
+
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.scenario-option {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.scenario-option.active {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.scenario-select {
+  display: block;
+  width: 100%;
+  min-height: 57px;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scenario-select strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.scenario-select span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.scenario-pin {
+  display: block;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-top: 1px solid rgba(224, 223, 216, 0.7);
+  background: rgba(255, 255, 255, 0.42);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.scenario-pin[aria-pressed="true"] {
+  color: var(--teal);
+}
+
+.quiet-button.small.scenario-add-button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.scenario-manage-list .setting-row:first-child {
+  border-top: 0;
+}
+
+.scenario-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.capacity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
 }
 
 .capacity-card {

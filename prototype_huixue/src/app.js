@@ -78,7 +78,7 @@
         { name: '检查图表与引用', type: '论文', estimateMinutes: 90, dueOffset: 6 }
       ]
     };
-    return (templates[scenario] || templates.exam).map((task, index) => ({
+    return (templates[scenario] || []).map((task, index) => ({
       id: 'demo-' + scenario + '-' + (index + 1),
       name: task.name,
       type: task.type,
@@ -89,6 +89,12 @@
       demo: true
     }));
   }
+
+  const defaultScenarios = () =>
+    SCENARIOS.map((scenario, index) => Object.assign({}, scenario, {
+      custom: false,
+      showOnHome: index < 2
+    }));
   const app = document.getElementById('app');
   const sheetWrap = document.getElementById('sheetWrap');
   const sheet = document.getElementById('sheet');
@@ -109,6 +115,7 @@
     checkIn: Object.assign({}, E.DEFAULT_CHECKIN),
     health: defaultHealth(),
     scenario: 'exam',
+    scenarios: defaultScenarios(),
     tasks: exampleTasksFor('exam'),
     boundaries: defaultBoundaries(),
     planningMode: 'draft',
@@ -182,6 +189,9 @@
         feedback: defaultFeedback(),
         lastResult: null,
         scenario: saved.scenario || 'exam',
+        scenarios: Array.isArray(saved.scenarios) && saved.scenarios.length
+          ? saved.scenarios
+          : defaultScenarios(),
         tasks: Array.isArray(saved.tasks) ? saved.tasks : exampleTasksFor(saved.scenario || 'exam'),
         boundaries: Object.assign(defaultBoundaries(), saved.boundaries || {}),
         planningMode: saved.planningMode || 'draft',
@@ -201,6 +211,7 @@
         checkIn: state.checkIn,
         correction: state.correction,
         scenario: state.scenario,
+        scenarios: state.scenarios,
         tasks: state.tasks,
         boundaries: state.boundaries,
         planningMode: state.planningMode,
@@ -714,6 +725,19 @@
     return `
       ${pageHeader(dateLabel(), '给此刻的你，留一点余力', '用几分钟，选一个现在做得到的小方法。不需要一次想清楚。')}
 
+      <div class="section-label">
+        <span>我的常见场景</span>
+        <button class="muted-link" type="button" data-action="manage-scenarios">管理</button>
+      </div>
+      <div class="home-scenarios" aria-label="首页常见场景">
+        ${state.scenarios.filter((scenario) => scenario.showOnHome).map((scenario) => `
+          <button type="button" class="home-scenario ${state.scenario === scenario.id ? 'active' : ''}" data-action="use-home-scenario" data-value="${escapeHtml(scenario.id)}">
+            <strong>${escapeHtml(scenario.label)}</strong>
+            <span>${escapeHtml(scenario.hint)}</span>
+          </button>
+        `).join('') || '<div class="home-scenario-empty">还没有放到首页的场景，点“管理”选择。</div>'}
+      </div>
+
       <section class="card ai-launch-card">
         <div class="ai-launch-copy">
           <span class="ai-avatar small" aria-hidden="true">AI</span>
@@ -977,7 +1001,7 @@
   }
 
   function scenarioMeta(id) {
-    return SCENARIOS.find((scenario) => scenario.id === id) || SCENARIOS[0];
+    return state.scenarios.find((scenario) => scenario.id === id) || state.scenarios[0];
   }
 
   function renderPlan() {
@@ -993,42 +1017,32 @@
     );
     const activePlan = state.plan;
     return `
-      ${pageHeader('任务与余力', '先排重要的事，再给余力留位置', 'AI可以选用。即使使用规划，也只生成可编辑草案，不会自动修改系统日历。')}
+      ${pageHeader('任务与余力', '先排重要的事，再给余力留位置', '把正在忙的事放进来，看看时间够不够，也给休息留个位置。')}
 
-      <div class="section-label"><span>当前场景</span><span>只改变建议语境</span></div>
-      <div class="chip-row scenario-row">
-        ${SCENARIOS.map((scenario) => `
-          <button class="chip" type="button" data-action="set-scenario" data-value="${scenario.id}" aria-pressed="${state.scenario === scenario.id}">
-            ${escapeHtml(scenario.label)}<small>${escapeHtml(scenario.hint)}</small>
-          </button>
-        `).join('')}
-      </div>
-
-      <section class="card capacity-card">
-        <div class="state-kicker">
-          <span class="status-pill ${verdictClass}">${escapeHtml(verdictText)}</span>
-          <button class="muted-link" type="button" data-action="edit-boundaries">余力底线</button>
+      <div class="section-label"><span>我的场景</span><span>常见场景会显示在首页</span></div>
+      <section class="card scenario-manager-card">
+        <div class="scenario-grid">
+          ${state.scenarios.map((scenario) => `
+            <div class="scenario-option ${state.scenario === scenario.id ? 'active' : ''}">
+              <button class="scenario-select" type="button" data-action="set-scenario" data-value="${escapeHtml(scenario.id)}" aria-pressed="${state.scenario === scenario.id}">
+                <strong>${escapeHtml(scenario.label)}</strong>
+                <span>${escapeHtml(scenario.hint)}</span>
+              </button>
+              <button class="scenario-pin" type="button" data-action="toggle-home-scenario" data-value="${escapeHtml(scenario.id)}" aria-pressed="${scenario.showOnHome}">
+                ${scenario.showOnHome ? '已在首页' : '放到首页'}
+              </button>
+            </div>
+          `).join('')}
         </div>
-        <div class="capacity-numbers">
-          <div><strong>${capacity.estimatedMinutes}</strong><span>预计任务分钟</span></div>
-          <div><strong>${capacity.weeklyAvailableMinutes}</strong><span>本周可用分钟</span></div>
-          <div><strong>${Math.abs(capacity.remainingMinutes)}</strong><span>${capacity.remainingMinutes >= 0 ? '剩余缓冲' : '超出分钟'}</span></div>
-        </div>
-        <p>${capacity.verdict === 'overloaded'
-          ? '预计任务量超过可用时间。下一步应缩小范围、调整优先级或寻求协作，而不是继续把日程塞满。'
-          : '这是基于你填写的时间估计，不是效率或健康评分。计划草案必须由你确认。'}</p>
-        <div class="meta-row">
-          <span>${escapeHtml(state.boundaries.startTime)} 后可安排</span>
-          <span>${escapeHtml(state.boundaries.bedtime)} 后不自动安排</span>
-          <span>专注上限 ${state.boundaries.maxFocusMinutes} 分钟</span>
-          <span>恢复 ${state.boundaries.restMinutes} 分钟</span>
-        </div>
+        <button class="quiet-button small scenario-add-button" type="button" data-action="open-scenario-editor">＋ 添加我的常见场景</button>
       </section>
 
-      <div class="section-label"><span>任务与截止时间</span><span>${state.scenario === 'exam' ? '示例任务可替换' : '包含示例任务'}</span></div>
+      <div class="section-label"><span>任务与截止时间</span><span>与当前场景一起设置</span></div>
       <div class="task-tools">
         <button class="secondary-button" type="button" data-action="open-task-editor">添加任务</button>
-        <button class="quiet-button" type="button" data-action="load-example-tasks">载入场景示例</button>
+        ${!scenarioMeta(state.scenario).custom
+          ? '<button class="quiet-button" type="button" data-action="load-example-tasks">载入场景示例</button>'
+          : '<button class="quiet-button" type="button" data-action="open-scenario-editor">添加新场景</button>'}
         <label class="quiet-button import-button">
           导入 ICS
           <input id="icsInput" type="file" accept=".ics,text/calendar">
@@ -1052,6 +1066,28 @@
           </div>
         </article>
       `).join('') : '<div class="card card-pad task-empty">还没有任务。可以手动添加，也可以导入 ICS。</div>'}
+
+      <div class="section-label"><span>时间够不够</span><span>根据你填写的估算</span></div>
+      <section class="card capacity-card">
+        <div class="capacity-head">
+          <span class="status-pill ${verdictClass}">${escapeHtml(verdictText)}</span>
+          <button class="muted-link" type="button" data-action="edit-boundaries">调整余力底线</button>
+        </div>
+        <div class="capacity-numbers">
+          <div><strong>${capacity.estimatedMinutes}</strong><span>预计还需要</span></div>
+          <div><strong>${capacity.weeklyAvailableMinutes}</strong><span>本周可用</span></div>
+          <div><strong>${Math.abs(capacity.remainingMinutes)}</strong><span>${capacity.remainingMinutes >= 0 ? '时间缓冲' : '超出时间'}</span></div>
+        </div>
+        <p>${capacity.verdict === 'overloaded'
+          ? '按现在的估算，任务比可用时间多 ' + Math.abs(capacity.remainingMinutes) + ' 分钟。可以先缩小范围、调整优先级，或者把一部分事交给队友。'
+          : '按现在的估算，时间还有 ' + capacity.remainingMinutes + ' 分钟缓冲。任务时长可以随时改，怎么安排由你决定。'}</p>
+        <div class="meta-row">
+          <span>${escapeHtml(state.boundaries.startTime)} 后可安排</span>
+          <span>${escapeHtml(state.boundaries.bedtime)} 后不自动安排</span>
+          <span>专注上限 ${state.boundaries.maxFocusMinutes} 分钟</span>
+          <span>恢复 ${state.boundaries.restMinutes} 分钟</span>
+        </div>
+      </section>
 
       <div class="section-label"><span>AI 是否参与规划</span><span>由你选择</span></div>
       <section class="card card-pad">
@@ -1109,7 +1145,7 @@
           <div class="data-note">${escapeHtml(activePlan.safetyNote)}</div>
         </section>
       ` : ''}
-      <p class="footer-note">安排只是草案，不替代用户决定；疲劳或过满时可以缩小范围，而不是继续硬撑。</p>
+      <p class="footer-note">不合适就随时改。任务可以少排一点，休息也算计划的一部分。</p>
     `;
   }
 
@@ -1716,7 +1752,7 @@
   }
 
   function setScenario(scenarioId) {
-    if (!SCENARIOS.some((scenario) => scenario.id === scenarioId)) return;
+    if (!state.scenarios.some((scenario) => scenario.id === scenarioId)) return;
     state.scenario = scenarioId;
     state.plan = null;
     persist();
@@ -1724,7 +1760,132 @@
     toast('已切换到' + scenarioMeta(scenarioId).label);
   }
 
+  function useHomeScenario(scenarioId) {
+    if (!state.scenarios.some((scenario) => scenario.id === scenarioId)) return;
+    state.scenario = scenarioId;
+    state.plan = null;
+    state.tab = 'plan';
+    state.screen = 'home';
+    persist();
+    render();
+  }
+
+  function toggleHomeScenario(scenarioId, enabled, keepSheetOpen) {
+    const scenario = state.scenarios.find((item) => item.id === scenarioId);
+    if (!scenario) return;
+    scenario.showOnHome = enabled == null ? !scenario.showOnHome : Boolean(enabled);
+    persist();
+    if (keepSheetOpen) {
+      toast(scenario.showOnHome ? '已放到首页' : '已从首页移除');
+      return;
+    }
+    render();
+    toast(scenario.showOnHome ? '已放到首页' : '已从首页移除');
+  }
+
+  function openScenarioEditor() {
+    sheet.innerHTML = `
+      <h2>添加我的常见场景</h2>
+      <p>比如“社团活动”“实习”“开题汇报”，只写你平时真的会遇到的。</p>
+      <label class="health-field full">
+        <span>场景名称</span>
+        <input id="scenarioName" type="text" maxlength="16" placeholder="例如：开题汇报">
+      </label>
+      <label class="health-field full" style="margin-top:10px">
+        <span>一句说明（可选）</span>
+        <input id="scenarioHint" type="text" maxlength="30" placeholder="例如：查资料、做汇报、听反馈">
+      </label>
+      <label class="form-check" style="margin-top:12px">
+        <input id="scenarioShowOnHome" type="checkbox" checked>
+        <span>显示在 App 首页</span>
+      </label>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="save-scenario">保存场景</button>
+        <button class="quiet-button" type="button" data-action="close-sheet">取消</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    window.setTimeout(() => document.getElementById('scenarioName')?.focus(), 80);
+  }
+
+  function saveScenario() {
+    const label = String(document.getElementById('scenarioName')?.value || '').trim().slice(0, 16);
+    const hint = String(document.getElementById('scenarioHint')?.value || '').trim().slice(0, 30) || '我的常用场景';
+    const showOnHome = Boolean(document.getElementById('scenarioShowOnHome')?.checked);
+    if (label.length < 2) {
+      toast('场景名称至少写两个字');
+      return;
+    }
+    if (state.scenarios.some((scenario) => scenario.label === label)) {
+      toast('已经有同名场景了');
+      return;
+    }
+    const scenario = {
+      id: 'custom-' + Date.now(),
+      label,
+      hint,
+      custom: true,
+      showOnHome
+    };
+    state.scenarios.push(scenario);
+    state.scenario = scenario.id;
+    state.plan = null;
+    persist();
+    closeSheet(false);
+    render();
+    toast('我的场景已添加');
+  }
+
+  function openScenarioManager() {
+    sheet.innerHTML = `
+      <h2>管理首页常见场景</h2>
+      <p>打开“首页”开关的场景，会直接显示在小有余力首页。</p>
+      <div class="scenario-manage-list">
+        ${state.scenarios.map((scenario) => `
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>${escapeHtml(scenario.label)}</strong>
+              <span>${escapeHtml(scenario.hint)}</span>
+            </div>
+            <div class="scenario-row-actions">
+              <label class="switch">
+                <input type="checkbox" data-scenario-pin="${escapeHtml(scenario.id)}" ${scenario.showOnHome ? 'checked' : ''} aria-label="首页显示${escapeHtml(scenario.label)}">
+                <span></span>
+              </label>
+              ${scenario.custom ? `<button class="text-button" type="button" data-action="remove-scenario" data-value="${escapeHtml(scenario.id)}">删除</button>` : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="open-scenario-editor">＋ 添加新场景</button>
+        <button class="quiet-button" type="button" data-action="close-scenario-manager">完成</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    sheet.querySelector('button')?.focus();
+  }
+
+  function removeScenario(scenarioId) {
+    const scenario = state.scenarios.find((item) => item.id === scenarioId);
+    if (!scenario || !scenario.custom) return;
+    if (!window.confirm('删除自定义场景“' + scenario.label + '”吗？')) return;
+    state.scenarios = state.scenarios.filter((item) => item.id !== scenarioId);
+    if (state.scenario === scenarioId) {
+      state.scenario = state.scenarios[0]?.id || 'exam';
+    }
+    state.plan = null;
+    persist();
+    closeSheet(false);
+    render();
+    toast('场景已删除');
+  }
+
   function loadExampleTasks() {
+    if (scenarioMeta(state.scenario).custom) {
+      toast('自定义场景没有内置示例，直接添加你的任务吧');
+      return;
+    }
     if (state.tasks.some((task) => !task.demo)) {
       if (!window.confirm('这会替换你手动添加的任务，继续吗？')) return;
     }
@@ -2250,6 +2411,7 @@
     state.health = defaultHealth();
     state.checkIn = Object.assign({}, E.DEFAULT_CHECKIN);
     state.scenario = 'exam';
+    state.scenarios = defaultScenarios();
     state.tasks = exampleTasksFor('exam');
     state.boundaries = defaultBoundaries();
     state.planningMode = 'draft';
@@ -2306,6 +2468,28 @@
         break;
       case 'set-scenario':
         setScenario(target.dataset.value);
+        break;
+      case 'use-home-scenario':
+        useHomeScenario(target.dataset.value);
+        break;
+      case 'toggle-home-scenario':
+        toggleHomeScenario(target.dataset.value);
+        break;
+      case 'manage-scenarios':
+        openScenarioManager();
+        break;
+      case 'open-scenario-editor':
+        openScenarioEditor();
+        break;
+      case 'save-scenario':
+        saveScenario();
+        break;
+      case 'remove-scenario':
+        removeScenario(target.dataset.value);
+        break;
+      case 'close-scenario-manager':
+        closeSheet(false);
+        render();
         break;
       case 'load-example-tasks':
         loadExampleTasks();
@@ -2499,6 +2683,10 @@
     if (input.id === 'icsInput') {
       importIcsFile(input.files && input.files[0]);
       input.value = '';
+      return;
+    }
+    if (input.matches('[data-scenario-pin]')) {
+      toggleHomeScenario(input.dataset.scenarioPin, input.checked, true);
       return;
     }
     if (input.matches('[data-memory]')) {

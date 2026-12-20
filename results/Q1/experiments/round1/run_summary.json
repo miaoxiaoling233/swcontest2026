@@ -3,7 +3,7 @@
   "question_id": "Q1",
   "round": 1,
   "status": "prototype_pass_with_conditional_real_world_scope",
-  "run_at": "2026-12-20T16:31:46+08:00",
+  "run_at": "2026-12-20T16:42:58+08:00",
   "approved_methods": [
     {
       "role": "main",
@@ -50,6 +50,8 @@
     "capacity_check_test": "PASS",
     "ai_plan_draft_test": "PASS",
     "recovery_window_plan_test": "PASS",
+    "custom_scenario_test": "PASS",
+    "home_scenario_pin_test": "PASS",
     "browser_flow_tests": "PASS",
     "skip_replacement_test": "PASS",
     "syntax_checks": "PASS",

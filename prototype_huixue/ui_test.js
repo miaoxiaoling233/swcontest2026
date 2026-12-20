@@ -68,16 +68,35 @@ const { chromium } = require('playwright');
 
   await page.getByRole('heading', { name: '给此刻的你，留一点余力' }).waitFor();
   await page.getByText('用几分钟，选一个现在做得到的小方法').waitFor();
+  assert.equal(await page.locator('#dataBadge').textContent(), '未录入');
+  await page.getByRole('heading', { name: '还没有足够信息' }).waitFor();
+  await page.getByRole('heading', { name: '还没有健康数据' }).waitFor();
+  assert.equal(await page.getByRole('button', { name: /疲惫/ }).getAttribute('aria-pressed'), 'false');
+  const launchAi = page.locator('.ai-launch-card [data-action="open-chat"]');
+  assert.equal(await launchAi.isDisabled(), true);
+  await page.screenshot({ path: path.join(shots, '00-empty.png'), fullPage: true });
+  await page.locator('[data-tab="plan"]').click();
+  await page.getByRole('heading', { name: '先排重要的事，再给余力留位置' }).waitFor();
+  await page.getByText('还没有放到首页的场景').waitFor();
+  await page.getByText('还没有任务。可以手动添加，也可以导入 ICS。').waitFor();
+  await page.getByText('还没有设置余力底线').waitFor();
+  await page.screenshot({ path: path.join(shots, '00b-empty-plan.png'), fullPage: true });
+  await page.locator('[data-tab="home"]').click();
+  await page.getByRole('heading', { name: '给此刻的你，留一点余力' }).waitFor();
   await page.locator('#dataBadge').click();
-  await page.getByRole('heading', { name: '当前是演示数据' }).waitFor();
-  await page.getByRole('button', { name: '关闭' }).click();
-  assert.equal(await page.getByRole('button', { name: /疲惫/ }).getAttribute('aria-pressed'), 'true');
+  await page.locator('#sheet').getByRole('heading', { name: '还没有健康数据' }).waitFor();
+  await page.getByRole('button', { name: '载入演示数据（仅用于体验）' }).click();
+  assert.equal(await page.locator('#dataBadge').textContent(), '演示数据');
   await page.getByText('接口演示').first().waitFor();
-  await page.getByRole('button', { name: '打开 AI 向导' }).waitFor();
+  await launchAi.waitFor();
   await page.getByRole('button', { name: '自己写' }).click();
   await page.getByPlaceholder(/刚运动完/).fill('刚运动完，脑子还有点兴奋');
   await page.getByRole('button', { name: '记下这个状态' }).click();
   await page.getByRole('button', { name: /刚运动完，脑子还有点兴奋/ }).waitFor();
+  await page.getByRole('button', { name: '偏低' }).click();
+  await page.getByRole('button', { name: '10 分钟' }).click();
+  await page.getByRole('button', { name: '独处' }).click();
+  assert.equal(await launchAi.isEnabled(), true);
   await page.screenshot({ path: path.join(shots, '01-home.png'), fullPage: true });
 
   await page.getByRole('button', { name: /紧绷/ }).click();
@@ -149,6 +168,12 @@ const { chromium } = require('playwright');
   await page.locator('#scenarioHint').fill('查资料、做汇报、听反馈');
   await page.getByRole('button', { name: '保存场景' }).click();
   await page.locator('.scenario-select').filter({ hasText: '开题汇报' }).waitFor();
+  await page.getByRole('button', { name: '管理全部场景' }).click();
+  await page.getByRole('heading', { name: '管理首页常见场景' }).waitFor();
+  await page.locator('label.switch:has(input[data-scenario-pin="exam"])').click();
+  await page.locator('label.switch:has(input[data-scenario-pin="paper"])').click();
+  await page.locator('#sheet').getByRole('button', { name: '完成', exact: true }).click();
+  await page.locator('[data-action="set-scenario"][data-value="paper"]').waitFor();
   await page.locator('[data-action="set-scenario"][data-value="paper"]').click();
   await page.getByRole('button', { name: '载入场景示例' }).click();
   await page.getByText('整理文献综述').waitFor();
@@ -179,6 +204,15 @@ const { chromium } = require('playwright');
     document.getElementById('app').scrollTop = 0;
   });
   await page.screenshot({ path: path.join(shots, '11a-plan-top.png'), fullPage: true });
+  await page.getByRole('button', { name: '调整余力底线' }).click();
+  await page.getByRole('heading', { name: '设置余力底线' }).waitFor();
+  await page.locator('#boundaryStart').fill('19:00');
+  await page.locator('#boundaryBed').fill('22:30');
+  await page.locator('#boundaryToday').fill('120');
+  await page.locator('#boundaryWeek').fill('600');
+  await page.locator('#boundaryFocus').fill('45');
+  await page.locator('#boundaryRest').fill('10');
+  await page.getByRole('button', { name: '保存我的边界' }).click();
   await page.getByRole('button', { name: '让小余生成安排草案' }).click();
   await page.locator('.plan-result-card').waitFor();
   assert.ok((await page.locator('.plan-block').count()) >= 1);
@@ -195,6 +229,11 @@ const { chromium } = require('playwright');
     0,
     '从首页移除的场景不应继续显示'
   );
+  assert.equal(
+    await page.locator('.home-scenario').filter({ hasText: '比赛准备' }).count(),
+    0,
+    '未放到首页的场景不应继续显示'
+  );
   await page.screenshot({ path: path.join(shots, '12-home-scenarios.png'), fullPage: true });
   await page.locator('.home-scenario').filter({ hasText: '开题汇报' }).click();
   await page.getByRole('heading', { name: '先排重要的事，再给余力留位置' }).waitFor();
@@ -208,7 +247,7 @@ const { chromium } = require('playwright');
   await page.getByText('AI 采用的记忆').waitFor();
   await page.locator('label.switch:has(input[data-memory])').first().click();
   const storedMemory = await page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem('huixue-lab-v1'));
+    const saved = JSON.parse(localStorage.getItem('huixue-lab-v2'));
     return saved.aiMemory[0].enabled;
   });
   assert.equal(storedMemory, false, '关闭 AI 记忆后应保存用户选择');

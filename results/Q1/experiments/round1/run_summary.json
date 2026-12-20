@@ -52,6 +52,8 @@
     "recovery_window_plan_test": "PASS",
     "custom_scenario_test": "PASS",
     "home_scenario_pin_test": "PASS",
+    "unpinned_scenario_hidden_test": "PASS",
+    "blank_initial_state_test": "PASS",
     "task_event_separation_test": "PASS",
     "exam_scenario_card_redesign_test": "PASS",
     "browser_flow_tests": "PASS",

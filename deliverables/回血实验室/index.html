@@ -1136,6 +1136,30 @@ textarea {
   box-shadow: none;
 }
 
+.secondary-button:disabled,
+.quiet-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.empty-data-card {
+  margin-top: 10px;
+  padding: 17px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.empty-data-card h3 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.empty-data-card p {
+  margin: 0;
+}
+
 .ai-plan-card {
   margin-top: 14px;
   padding: 16px;
@@ -1286,6 +1310,18 @@ textarea {
 .quiet-button.small.scenario-add-button {
   width: 100%;
   margin-top: 10px;
+}
+
+.scenario-manager-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.scenario-manager-actions .quiet-button.small {
+  width: 100%;
+  margin: 0;
 }
 
 .scenario-manage-list .setting-row:first-child {
@@ -2116,7 +2152,7 @@ textarea {
         </span>
         <span>小有余力</span>
       </div>
-      <button class="demo-badge" id="dataBadge" type="button" data-action="open-data-info">演示数据</button>
+      <button class="demo-badge" id="dataBadge" type="button" data-action="open-data-info">未录入</button>
     </header>
 
     <div id="app" class="app" aria-live="polite"></div>
@@ -2863,34 +2899,26 @@ textarea {
   'use strict';
 
   const E = window.HuixueEngine;
-  const STORAGE_KEY = 'huixue-lab-v1';
-  const DEFAULT_AI_MEMORY = [
-    {
-      id: 'prefer-感官',
-      type: 'prefer-category',
-      value: '感官',
-      text: '感官切换类通常更容易让我恢复',
-      source: '演示历史中的正向体验',
-      enabled: true
-    },
-    {
-      id: 'prefer-创作',
-      type: 'prefer-category',
-      value: '创作',
-      text: '写三句话曾让我产生一点好奇',
-      source: '演示历史中的兴趣线索',
-      enabled: true
-    },
-    {
-      id: 'avoid-call',
-      type: 'avoid-activity',
-      value: 'call',
-      text: '低精力时不想被安排需要持续交流的活动',
-      source: '演示历史中的明确负反馈',
-      enabled: true
-    }
-  ];
-  const defaultHealth = () => Object.assign({}, E.DEMO_HEALTH, { isDemo: true });
+  const STORAGE_KEY = 'huixue-lab-v2';
+  const defaultAiMemory = () => [];
+  const defaultHealth = () => ({
+    source: '尚未录入',
+    lastSync: '',
+    sleepHours: null,
+    baselineSleepHours: null,
+    restingHr: null,
+    baselineRestingHr: null,
+    steps7d: null,
+    baselineSteps: null,
+    coverage: 0,
+    missingWindow: '',
+    isDemo: false,
+    hasData: false
+  });
+  const demoHealth = () => Object.assign({}, E.DEMO_HEALTH, {
+    isDemo: true,
+    hasData: true
+  });
   const SCENARIOS = [
     { id: 'exam', label: '考试周', hint: '复习与考试集中' },
     { id: 'ddl', label: '赶 DDL', hint: '多个截止时间相连' },
@@ -2898,12 +2926,12 @@ textarea {
     { id: 'paper', label: '论文/课题', hint: '阅读、实验与写作' }
   ];
   const defaultBoundaries = () => ({
-    startTime: '19:00',
-    bedtime: '22:30',
-    availableTodayMinutes: 120,
-    weeklyAvailableMinutes: 600,
-    maxFocusMinutes: 45,
-    restMinutes: 10
+    startTime: '',
+    bedtime: '',
+    availableTodayMinutes: null,
+    weeklyAvailableMinutes: null,
+    maxFocusMinutes: null,
+    restMinutes: null
   });
 
   function localDateOffset(offsetDays) {
@@ -2973,9 +3001,9 @@ textarea {
   }
 
   const defaultScenarios = () =>
-    SCENARIOS.map((scenario, index) => Object.assign({}, scenario, {
+    SCENARIOS.map((scenario) => Object.assign({}, scenario, {
       custom: false,
-      showOnHome: index < 2
+      showOnHome: false
     }));
   const app = document.getElementById('app');
   const sheetWrap = document.getElementById('sheetWrap');
@@ -2994,11 +3022,17 @@ textarea {
   const initial = {
     tab: 'home',
     screen: 'home',
-    checkIn: Object.assign({}, E.DEFAULT_CHECKIN),
+    checkIn: {
+      feeling: null,
+      energy: null,
+      minutes: null,
+      social: null,
+      customFeeling: ''
+    },
     health: defaultHealth(),
-    scenario: 'exam',
+    scenario: null,
     scenarios: defaultScenarios(),
-    tasks: exampleTasksFor('exam'),
+    tasks: [],
     boundaries: defaultBoundaries(),
     planningMode: 'draft',
     plan: null,
@@ -3026,8 +3060,8 @@ textarea {
       suggestions: true,
       saveHistory: true
     },
-    history: E.SEED_HISTORY.map((item) => Object.assign({}, item)),
-    aiMemory: DEFAULT_AI_MEMORY.map((item) => Object.assign({}, item)),
+    history: [],
+    aiMemory: defaultAiMemory(),
     chat: {
       messages: [],
       loading: false,
@@ -3070,13 +3104,11 @@ textarea {
         },
         feedback: defaultFeedback(),
         lastResult: null,
-        scenario: saved.scenario || 'exam',
+        scenario: saved.scenario || null,
         scenarios: Array.isArray(saved.scenarios) && saved.scenarios.length
           ? saved.scenarios
           : defaultScenarios(),
-        tasks: Array.isArray(saved.tasks)
-          ? migrateTasks(saved.tasks)
-          : exampleTasksFor(saved.scenario || 'exam'),
+        tasks: Array.isArray(saved.tasks) ? migrateTasks(saved.tasks) : [],
         boundaries: Object.assign(defaultBoundaries(), saved.boundaries || {}),
         planningMode: saved.planningMode || 'draft',
         plan: saved.plan || null,
@@ -3136,14 +3168,38 @@ textarea {
   }
 
   function currentCorrection() {
-    return state.settings.useHealth ? state.correction : 'sensor';
+    return state.settings.useHealth && state.health.hasData ? state.correction : 'sensor';
+  }
+
+  function checkInComplete() {
+    return Boolean(
+      state.checkIn.feeling &&
+      state.checkIn.energy != null &&
+      state.checkIn.minutes != null &&
+      state.checkIn.social
+    );
   }
 
   function stateInfo() {
+    if (!checkInComplete()) {
+      return {
+        incomplete: true,
+        title: '还没有足够信息',
+        summary: '完成下面的 20 秒签到后，小余才会分析此刻的状态。',
+        confidence: '待填写',
+        coverage: 0,
+        evidence: [],
+        correction: null,
+        dataNote: state.health.hasData
+          ? '健康数据已录入，但还需要你的主观签到。'
+          : '还没有健康数据，也不会先用假数据替你判断。'
+      };
+    }
     return E.evaluateState(state.checkIn, state.health, currentCorrection());
   }
 
   function suggestions() {
+    if (!checkInComplete()) return [];
     const activeMemory = (state.aiMemory || []).filter((item) => item.enabled);
     const avoidIds = activeMemory
       .filter((item) => item.type === 'avoid-activity')
@@ -3242,7 +3298,7 @@ textarea {
   }
 
   function aiHealthSummary() {
-    if (!state.settings.useHealth || currentCorrection() === 'sensor') return null;
+    if (!state.settings.useHealth || !state.health.hasData || currentCorrection() === 'sensor') return null;
     return {
       source: state.health.source,
       lastSync: state.health.lastSync,
@@ -3557,8 +3613,19 @@ textarea {
     updateTabs();
     const badge = document.getElementById('dataBadge');
     if (badge) {
-      badge.textContent = state.health.isDemo ? '演示数据' : '我的数据';
-      badge.setAttribute('aria-label', state.health.isDemo ? '查看演示数据说明' : '查看和编辑我的健康数据');
+      badge.textContent = !state.health.hasData
+        ? '未录入'
+        : state.health.isDemo
+          ? '演示数据'
+          : '我的数据';
+      badge.setAttribute(
+        'aria-label',
+        !state.health.hasData
+          ? '录入健康数据'
+          : state.health.isDemo
+            ? '查看演示数据说明'
+            : '查看和编辑我的健康数据'
+      );
     }
 
     if (state.tab === 'plan') {
@@ -3595,8 +3662,11 @@ textarea {
 
   function renderHome() {
     const info = stateInfo();
-    const correction = E.CORRECTIONS.find((item) => item.id === currentCorrection());
-    const sourceLabel = correction ? correction.label : '未纠正';
+    const complete = checkInComplete();
+    const correction =
+      complete && state.health.hasData
+        ? E.CORRECTIONS.find((item) => item.id === currentCorrection())
+        : null;
     const evidenceRows = info.evidence.map((item) => `
       <li class="fact">
         <span class="fact-key">${escapeHtml(item.label)}</span>
@@ -3630,7 +3700,9 @@ textarea {
             <span>${escapeHtml(aiStatusLabel())} · 先理解状态，再解释三个恢复实验</span>
           </div>
         </div>
-        <button class="secondary-button" type="button" data-action="open-chat">打开 AI 向导</button>
+        <button class="secondary-button" type="button" data-action="open-chat" ${complete ? '' : 'disabled'}>
+          ${complete ? '打开 AI 向导' : '先完成签到'}
+        </button>
       </section>
 
       <div class="section-label"><span>快速签到</span><span>约 20 秒</span></div>
@@ -3694,23 +3766,40 @@ textarea {
       </div>
       <section class="card state-card">
         <div class="state-kicker">
-          <span class="status-pill ${info.confidence === '中等' ? 'warn' : ''}">${escapeHtml(info.confidence)}置信度</span>
-          <button class="muted-link" type="button" data-action="open-correction">这和我不太像</button>
+          <span class="status-pill ${info.confidence === '中等' || info.incomplete ? 'warn' : ''}">
+            ${info.incomplete ? '待填写' : escapeHtml(info.confidence) + '置信度'}
+          </span>
+          ${complete && state.health.hasData
+            ? '<button class="muted-link" type="button" data-action="open-correction">这和我不太像</button>'
+            : ''}
         </div>
         <h2>${escapeHtml(info.title)}</h2>
         <p>${escapeHtml(info.summary)}</p>
-        <div class="meta-row">
-          <span>${escapeHtml(info.source)}</span>
-          <span>${escapeHtml(feelingLabel(state.checkIn.feeling))}</span>
-          <span>${state.checkIn.minutes} 分钟内可完成</span>
-        </div>
+        ${!info.incomplete ? `
+          <div class="meta-row">
+            <span>${escapeHtml(info.source)}</span>
+            <span>${escapeHtml(feelingLabel(state.checkIn.feeling))}</span>
+            <span>${state.checkIn.minutes} 分钟内可完成</span>
+          </div>
+        ` : ''}
         ${correction ? `<div class="data-note">已按“${escapeHtml(correction.label)}”修正：${escapeHtml(correction.detail)}。</div>` : ''}
       </section>
 
-      <section class="card card-pad" style="margin-top: 10px">
-        <ul class="fact-list">${evidenceRows}</ul>
-        <div class="data-note">${escapeHtml(info.dataNote)} 数据仅用于给出恢复建议，不用于疾病诊断。</div>
-      </section>
+      ${!state.health.hasData
+        ? `<section class="card empty-data-card">
+            <h3>还没有健康数据</h3>
+            <p>不会先用一组演示数值替你判断。可以手动填写，也可以在 Android 版授权读取设备。</p>
+            <div class="task-tools">
+              <button class="secondary-button" type="button" data-action="edit-health-data">手动填写</button>
+              <button class="quiet-button" type="button" data-action="read-device">读取设备</button>
+            </div>
+          </section>`
+        : info.incomplete
+          ? '<div class="empty-data-card card">完成签到后，这里才会出现状态判断。不会预设你的状态。</div>'
+          : `<section class="card card-pad" style="margin-top: 10px">
+              <ul class="fact-list">${evidenceRows}</ul>
+              <div class="data-note">${escapeHtml(info.dataNote)} 数据仅用于给出恢复建议，不用于疾病诊断。</div>
+            </section>`}
 
       <div class="section-label"><span>AI 向导</span><span>${escapeHtml(aiStatusLabel())}</span></div>
       <section class="card ai-card" aria-label="AI 恢复向导">
@@ -3732,11 +3821,11 @@ textarea {
                 : '进入对话后，我会先听懂你的状态，也可以一次只问一个问题；信息足够后再给出三个实验。'}
         </div>
         <div class="button-stack">
-          <button class="primary-button" type="button" data-action="open-chat">
-            开始和小余对话
+          <button class="primary-button" type="button" data-action="open-chat" ${complete ? '' : 'disabled'}>
+            ${complete ? '开始和小余对话' : '先完成签到'}
           </button>
-          <button class="quiet-button" type="button" data-action="open-options">
-            先用离线规则看看
+          <button class="quiet-button" type="button" data-action="open-options" ${complete ? '' : 'disabled'}>
+            ${complete ? '先用离线规则看看' : '完成签到后可用'}
           </button>
         </div>
         <div class="data-note">AI 只负责理解、排序和解释，不能诊断疾病；推荐会经过时间、精力、社交与安全约束校验。</div>
@@ -3886,20 +3975,30 @@ textarea {
     const estimatedMinutes = tasks
       .filter((task) => Number(task.progress) < 100)
       .reduce((sum, task) => sum + taskRemaining(task), 0);
-    const weeklyAvailableMinutes = Math.max(0, Number(state.boundaries.weeklyAvailableMinutes) || 0);
-    let verdict = 'enough';
-    if (estimatedMinutes > weeklyAvailableMinutes) verdict = 'overloaded';
-    else if (estimatedMinutes > weeklyAvailableMinutes * 0.85) verdict = 'tight';
+    const configured =
+      Boolean(state.boundaries.startTime) &&
+      Boolean(state.boundaries.bedtime) &&
+      Number.isFinite(Number(state.boundaries.weeklyAvailableMinutes));
+    const weeklyAvailableMinutes = configured
+      ? Math.max(0, Number(state.boundaries.weeklyAvailableMinutes) || 0)
+      : null;
+    let verdict = 'unconfigured';
+    if (configured) {
+      verdict = 'enough';
+      if (estimatedMinutes > weeklyAvailableMinutes) verdict = 'overloaded';
+      else if (estimatedMinutes > weeklyAvailableMinutes * 0.85) verdict = 'tight';
+    }
     return {
+      configured,
       estimatedMinutes,
       weeklyAvailableMinutes,
-      remainingMinutes: weeklyAvailableMinutes - estimatedMinutes,
+      remainingMinutes: configured ? weeklyAvailableMinutes - estimatedMinutes : null,
       verdict
     };
   }
 
   function scenarioMeta(id) {
-    return state.scenarios.find((scenario) => scenario.id === id) || state.scenarios[0];
+    return state.scenarios.find((scenario) => scenario.id === id) || null;
   }
 
   function renderPlan() {
@@ -3907,38 +4006,44 @@ textarea {
     const verdictText = {
       enough: '有缓冲',
       tight: '偏紧',
-      overloaded: '超出可用时间'
+      overloaded: '超出可用时间',
+      unconfigured: '未设置'
     }[capacity.verdict];
     const verdictClass = capacity.verdict === 'enough' ? '' : 'warn';
     const tasks = (state.tasks || []).slice().sort((a, b) =>
       String(a.dueDate).localeCompare(String(b.dueDate))
     );
+    const visibleScenarios = state.scenarios.filter((scenario) => scenario.showOnHome);
+    const currentScenario = scenarioMeta(state.scenario);
     const activePlan = state.plan;
     return `
       ${pageHeader('任务与余力', '先排重要的事，再给余力留位置', '把正在忙的事放进来，看看时间够不够，也给休息留个位置。')}
 
-      <div class="section-label"><span>我的场景</span><span>常见场景会显示在首页</span></div>
+      <div class="section-label"><span>我的场景</span><span>这里只显示已放首页的场景</span></div>
       <section class="card scenario-manager-card">
         <div class="scenario-grid">
-          ${state.scenarios.map((scenario) => `
+          ${visibleScenarios.map((scenario) => `
             <div class="scenario-option ${state.scenario === scenario.id ? 'active' : ''}">
               <button class="scenario-select" type="button" data-action="set-scenario" data-value="${escapeHtml(scenario.id)}" aria-pressed="${state.scenario === scenario.id}">
                 <strong>${escapeHtml(scenario.label)}</strong>
                 <span>${escapeHtml(scenario.hint)}</span>
               </button>
               <button class="scenario-pin" type="button" data-action="toggle-home-scenario" data-value="${escapeHtml(scenario.id)}" aria-pressed="${scenario.showOnHome}">
-                ${scenario.showOnHome ? '已在首页' : '放到首页'}
+                移出首页
               </button>
             </div>
-          `).join('')}
+          `).join('') || '<div class="home-scenario-empty">还没有放到首页的场景。可以在“管理全部场景”中添加或放回首页。</div>'}
         </div>
-        <button class="quiet-button small scenario-add-button" type="button" data-action="open-scenario-editor">＋ 添加我的常见场景</button>
+        <div class="scenario-manager-actions">
+          <button class="quiet-button small" type="button" data-action="open-scenario-editor">＋ 添加我的常见场景</button>
+          <button class="quiet-button small" type="button" data-action="manage-scenarios">管理全部场景</button>
+        </div>
       </section>
 
       <div class="section-label"><span>任务与截止时间</span><span>与当前场景一起设置</span></div>
       <div class="task-tools">
         <button class="secondary-button" type="button" data-action="open-task-editor">添加任务</button>
-        ${!scenarioMeta(state.scenario).custom
+        ${currentScenario && !currentScenario.custom
           ? '<button class="quiet-button" type="button" data-action="load-example-tasks">载入场景示例</button>'
           : '<button class="quiet-button" type="button" data-action="open-scenario-editor">添加新场景</button>'}
         <label class="quiet-button import-button">
@@ -3993,18 +4098,20 @@ textarea {
         </div>
         <div class="capacity-numbers">
           <div><strong>${capacity.estimatedMinutes}</strong><span>预计还需要</span></div>
-          <div><strong>${capacity.weeklyAvailableMinutes}</strong><span>本周可用</span></div>
-          <div><strong>${Math.abs(capacity.remainingMinutes)}</strong><span>${capacity.remainingMinutes >= 0 ? '时间缓冲' : '超出时间'}</span></div>
+          <div><strong>${capacity.configured ? capacity.weeklyAvailableMinutes : '—'}</strong><span>本周可用</span></div>
+          <div><strong>${capacity.configured ? Math.abs(capacity.remainingMinutes) : '—'}</strong><span>${capacity.configured ? (capacity.remainingMinutes >= 0 ? '时间缓冲' : '超出时间') : '等待设置'}</span></div>
         </div>
-        <p>${capacity.verdict === 'overloaded'
+        <p>${!capacity.configured
+          ? '还没有设置余力底线。设置后，小余才会判断任务和可用时间是否匹配，也才会生成安排。'
+          : capacity.verdict === 'overloaded'
           ? '按现在的估算，任务比可用时间多 ' + Math.abs(capacity.remainingMinutes) + ' 分钟。可以先缩小范围、调整优先级，或者把一部分事交给队友。'
           : '按现在的估算，时间还有 ' + capacity.remainingMinutes + ' 分钟缓冲。任务时长可以随时改，怎么安排由你决定。'}</p>
-        <div class="meta-row">
+        ${capacity.configured ? `<div class="meta-row">
           <span>${escapeHtml(state.boundaries.startTime)} 后可安排</span>
           <span>${escapeHtml(state.boundaries.bedtime)} 后不自动安排</span>
           <span>专注上限 ${state.boundaries.maxFocusMinutes} 分钟</span>
           <span>恢复 ${state.boundaries.restMinutes} 分钟</span>
-        </div>
+        </div>` : ''}
       </section>
 
       <div class="section-label"><span>AI 是否参与规划</span><span>由你选择</span></div>
@@ -4408,10 +4515,10 @@ textarea {
       <div class="section-label"><span>数据来源</span><span>全部可关闭</span></div>
       <section class="card card-pad data-table">
         <div class="data-row"><span>当前数据集</span><strong>${escapeHtml(state.health.source)}</strong></div>
-        <div class="data-row"><span>最后更新</span><strong>${escapeHtml(state.health.lastSync)}</strong></div>
-        <div class="data-row"><span>睡眠 / 静息心率</span><strong>${state.health.sleepHours} 小时 / ${state.health.restingHr} 次/分</strong></div>
-        <div class="data-row"><span>步数 / 活动量</span><strong>近7日 ${Math.round(state.health.steps7d)} 步/日</strong></div>
-        <div class="data-row"><span>主观状态</span><strong>本次 20 秒签到</strong></div>
+        <div class="data-row"><span>最后更新</span><strong>${escapeHtml(state.health.lastSync || '尚未录入')}</strong></div>
+        <div class="data-row"><span>睡眠 / 静息心率</span><strong>${state.health.hasData ? `${state.health.sleepHours} 小时 / ${state.health.restingHr} 次/分` : '未录入'}</strong></div>
+        <div class="data-row"><span>步数 / 活动量</span><strong>${state.health.hasData ? `近7日 ${Math.round(state.health.steps7d)} 步/日` : '未录入'}</strong></div>
+        <div class="data-row"><span>主观状态</span><strong>${checkInComplete() ? '已完成签到' : '未填写'}</strong></div>
         <div class="data-row"><span>数据覆盖</span><strong>${Math.round(state.health.coverage * 100)}%${state.health.missingWindow ? ' · 有缺失时段' : ''}</strong></div>
         <div class="button-stack">
           <button class="primary-button" type="button" data-action="edit-health-data">手动填写我的健康数据</button>
@@ -4535,26 +4642,40 @@ textarea {
   }
 
   function openDataInfoSheet() {
-    const sourceText = state.health.isDemo
+    const hasData = state.health.hasData;
+    const sourceText = !hasData
+      ? '现在还没有健康数据。应用不会先放一组演示数值替你做判断。'
+      : state.health.isDemo
       ? '当前页面使用七天演示穿戴数据，用于展示缺失信息、不确定性和推荐流程；不代表真实用户。'
       : '当前状态来自你刚刚手动录入或设备桥接的数据。';
     sheet.innerHTML = `
-      <h2>${state.health.isDemo ? '当前是演示数据' : '当前是我的数据'}</h2>
+      <h2>${!hasData ? '还没有健康数据' : state.health.isDemo ? '当前是演示数据' : '当前是我的数据'}</h2>
       <p>${sourceText}</p>
-      <div class="data-table">
+      ${hasData ? `<div class="data-table">
         <div class="data-row"><span>数据来源</span><strong>${escapeHtml(state.health.source)}</strong></div>
         <div class="data-row"><span>最后更新</span><strong>${escapeHtml(state.health.lastSync)}</strong></div>
         <div class="data-row"><span>数据覆盖</span><strong>${Math.round(state.health.coverage * 100)}%</strong></div>
-      </div>
+      </div>` : ''}
       <div class="button-stack">
-        <button class="primary-button" type="button" data-action="edit-health-data">手动编辑健康数据</button>
+        <button class="primary-button" type="button" data-action="edit-health-data">${hasData ? '编辑健康数据' : '手动填写健康数据'}</button>
         <button class="secondary-button" type="button" data-action="read-device">读取智能穿戴设备</button>
+        ${!hasData ? '<button class="quiet-button" type="button" data-action="load-demo-health">载入演示数据（仅用于体验）</button>' : ''}
         <button class="quiet-button" type="button" data-action="close-sheet">关闭</button>
       </div>
       <p class="footer-note" style="text-align:left">Android 正式版将通过 Health Connect、OPPO健康服务或厂商授权接口读取设备数据；网页原型不能直接访问手机健康权限。</p>
     `;
     sheetWrap.hidden = false;
     sheet.querySelector('button')?.focus();
+  }
+
+  function loadDemoHealthData() {
+    Object.assign(state.health, demoHealth());
+    state.correction = null;
+    clearAiPlan();
+    persist();
+    closeSheet(false);
+    render();
+    toast('已载入演示数据，未代表真实用户');
   }
 
   function openHealthEditor() {
@@ -4617,7 +4738,8 @@ textarea {
     Object.assign(state.health, next, {
       source: '手动录入数据',
       lastSync: '刚刚手动更新',
-      isDemo: false
+      isDemo: false,
+      hasData: true
     });
     state.correction = null;
     clearAiPlan();
@@ -4657,7 +4779,8 @@ textarea {
         missingWindow: String(data.missingWindow || ''),
         source: String(data.source || '智能穿戴设备'),
         lastSync: String(data.lastSync || '刚刚'),
-        isDemo: false
+        isDemo: false,
+        hasData: true
       });
       clearAiPlan();
       persist();
@@ -4692,6 +4815,12 @@ textarea {
     const scenario = state.scenarios.find((item) => item.id === scenarioId);
     if (!scenario) return;
     scenario.showOnHome = enabled == null ? !scenario.showOnHome : Boolean(enabled);
+    if (!scenario.showOnHome && state.scenario === scenarioId) {
+      const fallback =
+        state.scenarios.find((item) => item.id !== scenarioId && item.showOnHome) ||
+        state.scenarios.find((item) => item.id !== scenarioId);
+      if (fallback) state.scenario = fallback.id;
+    }
     persist();
     if (keepSheetOpen) {
       toast(scenario.showOnHome ? '已放到首页' : '已从首页移除');
@@ -4746,7 +4875,9 @@ textarea {
       showOnHome
     };
     state.scenarios.push(scenario);
-    state.scenario = scenario.id;
+    state.scenario = scenario.showOnHome
+      ? scenario.id
+      : state.scenarios.find((item) => item.showOnHome)?.id || scenario.id;
     state.plan = null;
     persist();
     closeSheet(false);
@@ -4800,7 +4931,12 @@ textarea {
   }
 
   function loadExampleTasks() {
-    if (scenarioMeta(state.scenario).custom) {
+    const current = scenarioMeta(state.scenario);
+    if (!current) {
+      toast('先把一个场景放到首页并选中');
+      return;
+    }
+    if (current.custom) {
       toast('自定义场景没有内置示例，直接添加你的任务吧');
       return;
     }
@@ -4926,12 +5062,12 @@ textarea {
       <h2>设置余力底线</h2>
       <p>这些是 AI 规划时不能默认突破的边界。你可以随时修改，但改动前请考虑真实精力。</p>
       <div class="health-grid">
-        <label class="health-field"><span>开始安排时间</span><input id="boundaryStart" type="time" value="${escapeHtml(b.startTime)}"></label>
-        <label class="health-field"><span>不再自动安排</span><input id="boundaryBed" type="time" value="${escapeHtml(b.bedtime)}"></label>
-        <label class="health-field"><span>今天可安排（分钟）</span><input id="boundaryToday" type="number" min="15" max="1440" step="15" value="${b.availableTodayMinutes}"></label>
-        <label class="health-field"><span>本周可用（分钟）</span><input id="boundaryWeek" type="number" min="0" max="10080" step="30" value="${b.weeklyAvailableMinutes}"></label>
-        <label class="health-field"><span>连续专注上限</span><input id="boundaryFocus" type="number" min="10" max="180" step="5" value="${b.maxFocusMinutes}"></label>
-        <label class="health-field"><span>恢复间隔（分钟）</span><input id="boundaryRest" type="number" min="0" max="60" step="5" value="${b.restMinutes}"></label>
+        <label class="health-field"><span>开始安排时间</span><input id="boundaryStart" type="time" value="${escapeHtml(b.startTime || '')}"></label>
+        <label class="health-field"><span>不再自动安排</span><input id="boundaryBed" type="time" value="${escapeHtml(b.bedtime || '')}"></label>
+        <label class="health-field"><span>今天可安排（分钟）</span><input id="boundaryToday" type="number" min="15" max="1440" step="15" value="${b.availableTodayMinutes ?? ''}" placeholder="例如 120"></label>
+        <label class="health-field"><span>本周可用（分钟）</span><input id="boundaryWeek" type="number" min="0" max="10080" step="30" value="${b.weeklyAvailableMinutes ?? ''}" placeholder="例如 600"></label>
+        <label class="health-field"><span>连续专注上限</span><input id="boundaryFocus" type="number" min="10" max="180" step="5" value="${b.maxFocusMinutes ?? ''}" placeholder="例如 45"></label>
+        <label class="health-field"><span>恢复间隔（分钟）</span><input id="boundaryRest" type="number" min="0" max="60" step="5" value="${b.restMinutes ?? ''}" placeholder="例如 10"></label>
       </div>
       <div class="button-stack">
         <button class="primary-button" type="button" data-action="save-boundaries">保存我的边界</button>
@@ -5045,6 +5181,11 @@ textarea {
     if (state.planningMode === 'off') return;
     if (!state.tasks.length) {
       toast('先添加至少一个任务');
+      return;
+    }
+    if (!capacitySummary().configured) {
+      toast('先设置你的余力底线');
+      openBoundaryEditor();
       return;
     }
     if (location.protocol === 'file:') {
@@ -5330,10 +5471,16 @@ textarea {
     state.history = [];
     state.aiMemory = [];
     state.health = defaultHealth();
-    state.checkIn = Object.assign({}, E.DEFAULT_CHECKIN);
-    state.scenario = 'exam';
+    state.checkIn = {
+      feeling: null,
+      energy: null,
+      minutes: null,
+      social: null,
+      customFeeling: ''
+    };
+    state.scenario = null;
     state.scenarios = defaultScenarios();
-    state.tasks = exampleTasksFor('exam');
+    state.tasks = [];
     state.boundaries = defaultBoundaries();
     state.planningMode = 'draft';
     state.plan = null;
@@ -5453,6 +5600,9 @@ textarea {
         break;
       case 'read-device':
         readDeviceData();
+        break;
+      case 'load-demo-health':
+        loadDemoHealthData();
         break;
       case 'apply-correction':
         state.correction = target.dataset.value;

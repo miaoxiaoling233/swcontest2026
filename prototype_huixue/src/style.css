@@ -1128,6 +1128,30 @@ textarea {
   box-shadow: none;
 }
 
+.secondary-button:disabled,
+.quiet-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.empty-data-card {
+  margin-top: 10px;
+  padding: 17px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.empty-data-card h3 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.empty-data-card p {
+  margin: 0;
+}
+
 .ai-plan-card {
   margin-top: 14px;
   padding: 16px;
@@ -1278,6 +1302,18 @@ textarea {
 .quiet-button.small.scenario-add-button {
   width: 100%;
   margin-top: 10px;
+}
+
+.scenario-manager-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.scenario-manager-actions .quiet-button.small {
+  width: 100%;
+  margin: 0;
 }
 
 .scenario-manage-list .setting-row:first-child {

@@ -142,6 +142,7 @@ const { chromium } = require('playwright');
 
   await page.locator('[data-tab="plan"]').click();
   await page.getByRole('heading', { name: '先排重要的事，再给余力留位置' }).waitFor();
+  await page.screenshot({ path: path.join(shots, '11-exam-tasks.png'), fullPage: true });
   await page.getByRole('button', { name: '＋ 添加我的常见场景' }).click();
   await page.getByRole('heading', { name: '添加我的常见场景' }).waitFor();
   await page.locator('#scenarioName').fill('开题汇报');

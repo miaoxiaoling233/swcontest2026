@@ -58,8 +58,8 @@
   function exampleTasksFor(scenario) {
     const templates = {
       exam: [
-        { name: '数据结构考前复习', type: '考试', estimateMinutes: 120, dueOffset: 2 },
-        { name: '英语考试准备', type: '考试', estimateMinutes: 90, dueOffset: 4 },
+        { name: '整理数据结构重点', type: '复习', estimateMinutes: 90, dueOffset: 2 },
+        { name: '完成英语真题一套', type: '练习', estimateMinutes: 60, dueOffset: 4 },
         { name: '实验报告收尾', type: 'DDL', estimateMinutes: 60, dueOffset: 6 }
       ],
       ddl: [
@@ -86,8 +86,29 @@
       estimateMinutes: task.estimateMinutes,
       progress: 0,
       fixed: false,
+      event: false,
       demo: true
     }));
+  }
+
+  function migrateTasks(tasks) {
+    if (!Array.isArray(tasks)) return [];
+    return tasks.map((task) => {
+      const next = Object.assign({}, task);
+      if (next.demo && next.name === '数据结构考前复习') {
+        next.name = '整理数据结构重点';
+        next.type = '复习';
+        next.estimateMinutes = 90;
+      } else if (next.demo && next.name === '英语考试准备') {
+        next.name = '完成英语真题一套';
+        next.type = '练习';
+        next.estimateMinutes = 60;
+      }
+      if (next.fixed && ['日历', '考试', '课程'].includes(next.type)) {
+        next.event = true;
+      }
+      return next;
+    });
   }
 
   const defaultScenarios = () =>
@@ -192,7 +213,9 @@
         scenarios: Array.isArray(saved.scenarios) && saved.scenarios.length
           ? saved.scenarios
           : defaultScenarios(),
-        tasks: Array.isArray(saved.tasks) ? saved.tasks : exampleTasksFor(saved.scenario || 'exam'),
+        tasks: Array.isArray(saved.tasks)
+          ? migrateTasks(saved.tasks)
+          : exampleTasksFor(saved.scenario || 'exam'),
         boundaries: Object.assign(defaultBoundaries(), saved.boundaries || {}),
         planningMode: saved.planningMode || 'draft',
         plan: saved.plan || null,
@@ -976,6 +999,20 @@
     return String(dateString).slice(5).replace('-', '/');
   }
 
+  function dateBadge(dateString) {
+    const date = new Date(String(dateString) + 'T12:00:00');
+    if (Number.isNaN(date.getTime())) return { month: '', day: '', relative: '日期未知' };
+    return {
+      month: date.getMonth() + 1 + '月',
+      day: String(date.getDate()),
+      relative: dueLabel(dateString)
+    };
+  }
+
+  function isEventTask(task) {
+    return task.event === true || (task.fixed && ['日历', '考试', '课程', '日程'].includes(task.type));
+  }
+
   function taskRemaining(task) {
     return Math.max(
       0,
@@ -1049,23 +1086,43 @@
         </label>
       </div>
 
-      ${tasks.length ? tasks.map((task) => `
-        <article class="card task-card ${Number(task.progress) >= 100 ? 'completed' : ''}">
-          <div class="task-top">
-            <div>
-              <span class="task-type">${escapeHtml(task.type || '任务')}</span>
-              <h3>${escapeHtml(task.name)}</h3>
-              <p>${escapeHtml(dueLabel(task.dueDate))} · 预计还需 ${taskRemaining(task)} 分钟${task.fixed ? ' · 固定安排' : ''}</p>
+      ${tasks.length ? tasks.map((task) => {
+        const badge = dateBadge(task.dueDate);
+        if (isEventTask(task)) {
+          return `
+            <article class="card event-card">
+              <div class="event-date">
+                <span>${escapeHtml(badge.month)}</span>
+                <strong>${escapeHtml(badge.day)}</strong>
+              </div>
+              <div class="event-copy">
+                <span class="event-label">${escapeHtml(task.type || '固定日程')}</span>
+                <h3>${escapeHtml(task.name)}</h3>
+                <p>${escapeHtml(badge.relative)} · 固定日期</p>
+              </div>
+              <button class="text-button" type="button" data-action="remove-task" data-value="${escapeHtml(task.id)}">移除</button>
+            </article>
+          `;
+        }
+        const progress = Math.max(0, Math.min(100, Number(task.progress) || 0));
+        return `
+          <article class="card task-card ${progress >= 100 ? 'completed' : ''}">
+            <div class="task-top">
+              <div class="task-main">
+                <span class="task-type">${escapeHtml(task.type || '任务')}</span>
+                <h3>${escapeHtml(task.name)}</h3>
+                <p>${escapeHtml(badge.relative)} · 预计还需 ${taskRemaining(task)} 分钟</p>
+              </div>
+              <div class="task-percent"><strong>${progress}%</strong><span>${progress >= 100 ? '已完成' : progress === 0 ? '未开始' : '进行中'}</span></div>
             </div>
-            <strong>${Number(task.progress) || 0}%</strong>
-          </div>
-          <div class="task-progress"><span style="width:${Math.max(0, Math.min(100, Number(task.progress) || 0))}%"></span></div>
-          <div class="task-actions">
-            <button class="quiet-button small" type="button" data-action="complete-task" data-value="${escapeHtml(task.id)}">标记完成</button>
-            <button class="quiet-button small" type="button" data-action="remove-task" data-value="${escapeHtml(task.id)}">移除</button>
-          </div>
-        </article>
-      `).join('') : '<div class="card card-pad task-empty">还没有任务。可以手动添加，也可以导入 ICS。</div>'}
+            <div class="task-progress"><span style="width:${progress}%"></span></div>
+            <div class="task-actions">
+              ${progress < 100 ? `<button class="quiet-button small" type="button" data-action="complete-task" data-value="${escapeHtml(task.id)}">完成</button>` : ''}
+              <button class="quiet-button small" type="button" data-action="remove-task" data-value="${escapeHtml(task.id)}">移除</button>
+            </div>
+          </article>
+        `;
+      }).join('') : '<div class="card card-pad task-empty">还没有任务。可以手动添加，也可以导入 ICS。</div>'}
 
       <div class="section-label"><span>时间够不够</span><span>根据你填写的估算</span></div>
       <section class="card capacity-card">
@@ -1908,8 +1965,9 @@
         <label class="health-field">
           <span>类型</span>
           <select id="taskType">
-            <option>考试</option><option>课程</option><option>DDL</option>
-            <option>论文</option><option>比赛</option><option>其他</option>
+            <option>复习</option><option>练习</option><option>论文</option>
+            <option>比赛</option><option>DDL</option><option>课程</option>
+            <option>考试</option><option>其他</option>
           </select>
         </label>
         <label class="health-field">
@@ -1926,8 +1984,8 @@
         </label>
       </div>
       <label class="form-check">
-        <input id="taskFixed" type="checkbox">
-        <span>这是固定时间，不能由 AI 移动</span>
+        <input id="taskEvent" type="checkbox">
+        <span>这是固定日程或考试日期，只显示日期，不需要标记完成</span>
       </label>
       <div class="button-stack">
         <button class="primary-button" type="button" data-action="save-task">保存任务</button>
@@ -1944,7 +2002,7 @@
     const dueDate = String(document.getElementById('taskDue')?.value || '');
     const estimateMinutes = Number(document.getElementById('taskEstimate')?.value);
     const progress = Number(document.getElementById('taskProgress')?.value);
-    const fixed = Boolean(document.getElementById('taskFixed')?.checked);
+    const event = Boolean(document.getElementById('taskEvent')?.checked);
     if (name.length < 2) {
       toast('请写清楚任务名称');
       return;
@@ -1964,11 +2022,12 @@
     state.tasks.push({
       id: 'task-' + Date.now(),
       name,
-      type,
+      type: event && type === '其他' ? '日程' : type,
       dueDate,
-      estimateMinutes: Math.round(estimateMinutes),
-      progress: Math.round(progress),
-      fixed,
+      estimateMinutes: event ? 0 : Math.round(estimateMinutes),
+      progress: event ? 0 : Math.round(progress),
+      fixed: event,
+      event,
       demo: false
     });
     state.tasks.sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
@@ -2090,9 +2149,10 @@
       name: event.summary,
       type: '日历',
       dueDate: event.dueDate,
-      estimateMinutes: 60,
+      estimateMinutes: 0,
       progress: 0,
       fixed: true,
+      event: true,
       demo: false,
       source: 'ICS'
     }));

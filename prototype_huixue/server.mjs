@@ -182,6 +182,7 @@ function normalizePlanBlocks(rawBlocks, payload) {
       const requestedId = String(item.taskId || '');
       const matched = tasks.get(requestedId) || tasks.get(String(item.taskName || ''));
       if (matched) {
+        if (matched.event === true) continue;
         taskId = String(matched.id);
         title = truncate(matched.name, 80) || title;
       }
@@ -235,7 +236,7 @@ function mockPlanBlocks(payload, capacity) {
     : '短暂恢复';
 
   const tasks = (payload.tasks || [])
-    .filter((task) => Number(task.progress) < 100)
+    .filter((task) => Number(task.progress) < 100 && task.event !== true && Number(task.estimateMinutes) > 0)
     .slice()
     .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
 
@@ -595,7 +596,8 @@ async function callPlanModel(payload) {
       dueDate: truncate(task.dueDate, 30),
       estimateMinutes: Number(task.estimateMinutes),
       progress: Number(task.progress),
-      fixed: Boolean(task.fixed)
+      fixed: Boolean(task.fixed),
+      event: Boolean(task.event)
     })),
     boundaries: payload.boundaries || {},
     checkIn: payload.checkIn || null,

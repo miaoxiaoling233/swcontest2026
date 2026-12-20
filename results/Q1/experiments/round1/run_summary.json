@@ -3,7 +3,7 @@
   "question_id": "Q1",
   "round": 1,
   "status": "prototype_pass_with_conditional_real_world_scope",
-  "run_at": "2026-12-14T21:18:32+08:00",
+  "run_at": "2026-12-20T16:31:46+08:00",
   "approved_methods": [
     {
       "role": "main",
@@ -45,6 +45,11 @@
     "browser_comment_fixes_test": "PASS",
     "manual_health_data_test": "PASS",
     "custom_state_input_test": "PASS",
+    "scenario_expansion_test": "PASS",
+    "ics_import_test": "PASS",
+    "capacity_check_test": "PASS",
+    "ai_plan_draft_test": "PASS",
+    "recovery_window_plan_test": "PASS",
     "browser_flow_tests": "PASS",
     "skip_replacement_test": "PASS",
     "syntax_checks": "PASS",
@@ -71,7 +76,7 @@
   "warnings": [
     "Default health values are demo data; the prototype also supports manual entry but has no live device connection.",
     "No Android SDK, Health Connect device integration or OPPO SDK integration was available for this round.",
-    "No exam-week user testing was performed.",
+    "No high-pressure task-period user testing was performed.",
     "The live AI integration was not called because no DeepSeek/OpenAI-compatible API key is configured. AI server and UI tests used the explicitly labelled deterministic mock provider."
   ],
   "fallback_trigger_state": {

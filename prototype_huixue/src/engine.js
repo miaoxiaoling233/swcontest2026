@@ -1,4 +1,4 @@
-/* 回血实验室 · 纯逻辑原型
+/* 小有余力 · 纯逻辑原型
  * 不调用网络，不依赖第三方库。浏览器和 Node 都可以运行。
  */
 (function (root) {
@@ -666,7 +666,7 @@
 
   function exportState(history, settings) {
     return {
-      app: '回血实验室原型',
+      app: '小有余力原型',
       exportedAt: new Date().toISOString(),
       dataKind: 'local-demo',
       history,

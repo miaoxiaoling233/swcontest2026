@@ -170,7 +170,7 @@ button {
   bottom: 12px;
   left: 14px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding: 8px 10px 9px;
   border: 1px solid rgba(216, 213, 203, 0.9);
   border-radius: 24px;
@@ -1167,6 +1167,220 @@ textarea {
   color: var(--violet);
 }
 
+.scenario-row .chip {
+  flex: 1 1 calc(50% - 7px);
+  text-align: left;
+}
+
+.capacity-card {
+  margin-top: 10px;
+  padding: 17px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(176, 217, 205, 0.42), transparent 38%),
+    var(--surface);
+}
+
+.capacity-card > p {
+  margin: 13px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+
+.capacity-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.capacity-numbers div {
+  padding: 12px 8px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.62);
+  text-align: center;
+}
+
+.capacity-numbers strong {
+  display: block;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.capacity-numbers span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.task-tools {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.task-tools .secondary-button,
+.task-tools .quiet-button {
+  width: auto;
+  min-height: 42px;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 11px;
+  text-align: center;
+}
+
+.import-button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.import-button input {
+  display: none;
+}
+
+.task-card {
+  margin-top: 9px;
+  padding: 14px;
+}
+
+.task-card.completed {
+  opacity: 0.72;
+}
+
+.task-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.task-type {
+  display: inline-flex;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.task-top h3 {
+  margin: 7px 0 0;
+  font-size: 14px;
+}
+
+.task-top p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.task-top > strong {
+  color: var(--teal);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-progress {
+  height: 6px;
+  margin-top: 11px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-2);
+}
+
+.task-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--teal);
+}
+
+.task-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.quiet-button.small {
+  width: auto;
+  min-height: 35px;
+  padding: 7px 11px;
+  font-size: 10px;
+}
+
+.task-empty {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.plan-result-card {
+  margin-top: 10px;
+  padding: 17px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(139, 121, 190, 0.18), transparent 40%),
+    var(--surface);
+}
+
+.plan-result-card > h3 {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.plan-result-card > p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.plan-blocks {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.plan-block {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 10px;
+  padding: 11px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.plan-block > span {
+  color: var(--teal);
+  font-size: 10px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-block strong {
+  display: block;
+  font-size: 11px;
+}
+
+.plan-block p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+.plan-block.recovery {
+  background: var(--violet-soft);
+}
+
+.plan-block.recovery > span {
+  color: var(--violet);
+}
+
 .chat-topline {
   display: flex;
   align-items: center;
@@ -1590,7 +1804,8 @@ textarea {
   margin-top: 2px;
 }
 
-.health-field input {
+.health-field input,
+.health-field select {
   width: 100%;
   min-height: 42px;
   padding: 9px 10px;
@@ -1599,6 +1814,21 @@ textarea {
   background: var(--surface-2);
   color: var(--ink);
   font-size: 13px;
+}
+
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.form-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--teal);
 }
 
 .toast {

@@ -128,17 +128,54 @@ const { chromium } = require('playwright');
   await page.locator('[data-action="feedback-choice"][data-group="interest"][data-value="curious"]').click();
   await page.getByPlaceholder(/例如：不想说话/).fill('比想象中容易开始');
   await page.screenshot({ path: path.join(shots, '05-feedback.png'), fullPage: true });
-  await page.getByRole('button', { name: '记入我的回血图谱' }).click();
+  await page.getByRole('button', { name: '记入我的余力画像' }).click();
   await page.getByText('这次实验已记下').waitFor();
   await page.getByText('续航新线索').waitFor();
   await page.screenshot({ path: path.join(shots, '06-result.png'), fullPage: true });
 
-  await page.getByRole('button', { name: '看看我的回血足迹' }).click();
-  await page.getByRole('heading', { name: '回血足迹' }).waitFor();
+  await page.getByRole('button', { name: '看看我的余力足迹' }).click();
+  await page.getByRole('heading', { name: '余力足迹' }).waitFor();
   assert.ok((await page.locator('.timeline-item').count()) >= 1);
   await page.getByText('续航线索').first().waitFor();
   assert.ok((await page.locator('.explore-row').count()) >= 1);
   await page.screenshot({ path: path.join(shots, '07-map.png'), fullPage: true });
+
+  await page.locator('[data-tab="plan"]').click();
+  await page.getByRole('heading', { name: '先排重要的事，再给余力留位置' }).waitFor();
+  await page.locator('[data-action="set-scenario"][data-value="paper"]').click();
+  await page.getByRole('button', { name: '载入场景示例' }).click();
+  await page.getByText('整理文献综述').waitFor();
+  await page.getByRole('button', { name: '添加任务' }).click();
+  await page.getByRole('heading', { name: '添加任务或截止时间' }).waitFor();
+  await page.locator('#taskName').fill('论文附录整理');
+  await page.locator('#taskEstimate').fill('40');
+  await page.getByRole('button', { name: '保存任务' }).click();
+  await page.getByText('论文附录整理').waitFor();
+  const today = new Date();
+  today.setDate(today.getDate() + 5);
+  const icsDate = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`;
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'BEGIN:VEVENT',
+    'SUMMARY:比赛材料提交',
+    `DTSTART;VALUE=DATE:${icsDate}`,
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n');
+  await page.locator('#icsInput').setInputFiles({
+    name: 'deadline.ics',
+    mimeType: 'text/calendar',
+    buffer: Buffer.from(ics, 'utf8')
+  });
+  await page.getByText('比赛材料提交').waitFor();
+  await page.getByRole('button', { name: '让小余生成安排草案' }).click();
+  await page.locator('.plan-result-card').waitFor();
+  assert.ok((await page.locator('.plan-block').count()) >= 1);
+  assert.ok(
+    (await page.locator('.plan-block.recovery').count()) >= 1,
+    '计划草案应包含恢复窗口'
+  );
+  await page.screenshot({ path: path.join(shots, '11-plan.png'), fullPage: true });
 
   await page.getByRole('button', { name: '我的' }).click();
   await page.getByRole('heading', { name: '我的设置' }).waitFor();

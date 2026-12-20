@@ -3,7 +3,7 @@
   "question_id": "Q1",
   "language": "javascript",
   "artifact_scope": "回血实验室初赛网页原型",
-  "reviewed_at": "2026-12-14T21:18:32+08:00",
+  "reviewed_at": "2026-12-20T16:31:46+08:00",
   "reviewed_files": [
     "prototype_huixue/src/engine.js",
     "prototype_huixue/src/app.js",
@@ -25,7 +25,7 @@
     },
     "method_alignment": {
       "status": "PASS",
-      "evidence": "The implementation separates wearable clues from subjective check-in, exposes user correction, supports multi-turn AI conversation with bounded history, allows clarification before recommendations, constrains AI output to known activity IDs, carries interest signals into follow-up exploration, exposes editable AI memory and applies immediate cooldown after strong negative feedback."
+      "evidence": "The implementation separates wearable clues from subjective check-in, exposes user correction, supports multi-turn AI conversation with bounded history, allows clarification before recommendations, constrains AI output to known activity IDs, carries interest signals into follow-up exploration, exposes editable AI memory, expands scenarios to exam/DDL/competition/paper, adds task capacity checking and optional AI plan drafts, and applies immediate cooldown after strong negative feedback."
     },
     "ai_provider_contract": {
       "status": "PASS",
@@ -37,7 +37,7 @@
     },
     "output_contract": {
       "status": "PASS",
-      "evidence": "Main and baseline each return three legal options; the UI exposes feedback, no-suggestion, custom state entry, editable health data, a clickable data-source explanation, device bridge entry, local export and reset; demo data is explicitly labelled."
+      "evidence": "Main and baseline each return three legal options; the UI exposes feedback, no-suggestion, custom state entry, editable health data, task/ICS import, user-controlled rest boundaries, optional AI plans, a clickable data-source explanation, device bridge entry, local export and reset; demo data is explicitly labelled."
     }
   },
   "findings": [

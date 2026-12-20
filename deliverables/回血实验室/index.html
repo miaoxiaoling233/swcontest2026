@@ -178,7 +178,7 @@ button {
   bottom: 12px;
   left: 14px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding: 8px 10px 9px;
   border: 1px solid rgba(216, 213, 203, 0.9);
   border-radius: 24px;
@@ -1175,6 +1175,220 @@ textarea {
   color: var(--violet);
 }
 
+.scenario-row .chip {
+  flex: 1 1 calc(50% - 7px);
+  text-align: left;
+}
+
+.capacity-card {
+  margin-top: 10px;
+  padding: 17px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(176, 217, 205, 0.42), transparent 38%),
+    var(--surface);
+}
+
+.capacity-card > p {
+  margin: 13px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+
+.capacity-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.capacity-numbers div {
+  padding: 12px 8px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.62);
+  text-align: center;
+}
+
+.capacity-numbers strong {
+  display: block;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.capacity-numbers span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.task-tools {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.task-tools .secondary-button,
+.task-tools .quiet-button {
+  width: auto;
+  min-height: 42px;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 11px;
+  text-align: center;
+}
+
+.import-button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.import-button input {
+  display: none;
+}
+
+.task-card {
+  margin-top: 9px;
+  padding: 14px;
+}
+
+.task-card.completed {
+  opacity: 0.72;
+}
+
+.task-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.task-type {
+  display: inline-flex;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.task-top h3 {
+  margin: 7px 0 0;
+  font-size: 14px;
+}
+
+.task-top p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.task-top > strong {
+  color: var(--teal);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-progress {
+  height: 6px;
+  margin-top: 11px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-2);
+}
+
+.task-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--teal);
+}
+
+.task-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.quiet-button.small {
+  width: auto;
+  min-height: 35px;
+  padding: 7px 11px;
+  font-size: 10px;
+}
+
+.task-empty {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.plan-result-card {
+  margin-top: 10px;
+  padding: 17px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(139, 121, 190, 0.18), transparent 40%),
+    var(--surface);
+}
+
+.plan-result-card > h3 {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.plan-result-card > p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.plan-blocks {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.plan-block {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 10px;
+  padding: 11px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.plan-block > span {
+  color: var(--teal);
+  font-size: 10px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-block strong {
+  display: block;
+  font-size: 11px;
+}
+
+.plan-block p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+.plan-block.recovery {
+  background: var(--violet-soft);
+}
+
+.plan-block.recovery > span {
+  color: var(--violet);
+}
+
 .chat-topline {
   display: flex;
   align-items: center;
@@ -1598,7 +1812,8 @@ textarea {
   margin-top: 2px;
 }
 
-.health-field input {
+.health-field input,
+.health-field select {
   width: 100%;
   min-height: 42px;
   padding: 9px 10px;
@@ -1607,6 +1822,21 @@ textarea {
   background: var(--surface-2);
   color: var(--ink);
   font-size: 13px;
+}
+
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.form-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--teal);
 }
 
 .toast {
@@ -1692,11 +1922,15 @@ textarea {
     <nav class="tabbar" aria-label="主导航">
       <button type="button" data-tab="home" data-active="true">
         <span class="nav-glyph" aria-hidden="true">◌</span>
-        <span>回血</span>
+        <span>今天</span>
       </button>
       <button type="button" data-tab="chat">
         <span class="nav-glyph" aria-hidden="true">✦</span>
         <span>小余</span>
+      </button>
+      <button type="button" data-tab="plan">
+        <span class="nav-glyph" aria-hidden="true">▦</span>
+        <span>安排</span>
       </button>
       <button type="button" data-tab="map">
         <span class="nav-glyph" aria-hidden="true">⌁</span>
@@ -1717,7 +1951,7 @@ textarea {
   </main>
 
   <script>
-/* 回血实验室 · 纯逻辑原型
+/* 小有余力 · 纯逻辑原型
  * 不调用网络，不依赖第三方库。浏览器和 Node 都可以运行。
  */
 (function (root) {
@@ -2385,7 +2619,7 @@ textarea {
 
   function exportState(history, settings) {
     return {
-      app: '回血实验室原型',
+      app: '小有余力原型',
       exportedAt: new Date().toISOString(),
       dataKind: 'local-demo',
       history,
@@ -2455,6 +2689,65 @@ textarea {
     }
   ];
   const defaultHealth = () => Object.assign({}, E.DEMO_HEALTH, { isDemo: true });
+  const SCENARIOS = [
+    { id: 'exam', label: '考试周', hint: '复习与考试集中' },
+    { id: 'ddl', label: '赶 DDL', hint: '多个截止时间相连' },
+    { id: 'competition', label: '比赛准备', hint: '原型、材料和提交' },
+    { id: 'paper', label: '论文/课题', hint: '阅读、实验与写作' }
+  ];
+  const defaultBoundaries = () => ({
+    startTime: '19:00',
+    bedtime: '22:30',
+    availableTodayMinutes: 120,
+    weeklyAvailableMinutes: 600,
+    maxFocusMinutes: 45,
+    restMinutes: 10
+  });
+
+  function localDateOffset(offsetDays) {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + offsetDays);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return year + '-' + month + '-' + day;
+  }
+
+  function exampleTasksFor(scenario) {
+    const templates = {
+      exam: [
+        { name: '数据结构考前复习', type: '考试', estimateMinutes: 120, dueOffset: 2 },
+        { name: '英语考试准备', type: '考试', estimateMinutes: 90, dueOffset: 4 },
+        { name: '实验报告收尾', type: 'DDL', estimateMinutes: 60, dueOffset: 6 }
+      ],
+      ddl: [
+        { name: '课程论文初稿', type: '论文', estimateMinutes: 180, dueOffset: 1 },
+        { name: '小组报告', type: 'DDL', estimateMinutes: 90, dueOffset: 3 },
+        { name: '实验报告', type: 'DDL', estimateMinutes: 60, dueOffset: 5 }
+      ],
+      competition: [
+        { name: '完善作品原型', type: '比赛', estimateMinutes: 240, dueOffset: 1 },
+        { name: '准备路演稿', type: '比赛', estimateMinutes: 60, dueOffset: 3 },
+        { name: '核对提交材料', type: 'DDL', estimateMinutes: 45, dueOffset: 5 }
+      ],
+      paper: [
+        { name: '整理文献综述', type: '论文', estimateMinutes: 120, dueOffset: 2 },
+        { name: '完成论文初稿', type: '论文', estimateMinutes: 240, dueOffset: 4 },
+        { name: '检查图表与引用', type: '论文', estimateMinutes: 90, dueOffset: 6 }
+      ]
+    };
+    return (templates[scenario] || templates.exam).map((task, index) => ({
+      id: 'demo-' + scenario + '-' + (index + 1),
+      name: task.name,
+      type: task.type,
+      dueDate: localDateOffset(task.dueOffset),
+      estimateMinutes: task.estimateMinutes,
+      progress: 0,
+      fixed: false,
+      demo: true
+    }));
+  }
   const app = document.getElementById('app');
   const sheetWrap = document.getElementById('sheetWrap');
   const sheet = document.getElementById('sheet');
@@ -2474,6 +2767,12 @@ textarea {
     screen: 'home',
     checkIn: Object.assign({}, E.DEFAULT_CHECKIN),
     health: defaultHealth(),
+    scenario: 'exam',
+    tasks: exampleTasksFor('exam'),
+    boundaries: defaultBoundaries(),
+    planningMode: 'draft',
+    plan: null,
+    planLoading: false,
     correction: null,
     selectedId: null,
     skippedIds: [],
@@ -2541,6 +2840,12 @@ textarea {
         },
         feedback: defaultFeedback(),
         lastResult: null,
+        scenario: saved.scenario || 'exam',
+        tasks: Array.isArray(saved.tasks) ? saved.tasks : exampleTasksFor(saved.scenario || 'exam'),
+        boundaries: Object.assign(defaultBoundaries(), saved.boundaries || {}),
+        planningMode: saved.planningMode || 'draft',
+        plan: saved.plan || null,
+        planLoading: false,
         timer: { total: 0, remaining: 0, running: false }
       });
     } catch (error) {
@@ -2554,6 +2859,11 @@ textarea {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         checkIn: state.checkIn,
         correction: state.correction,
+        scenario: state.scenario,
+        tasks: state.tasks,
+        boundaries: state.boundaries,
+        planningMode: state.planningMode,
+        plan: state.plan,
         settings: state.settings,
         history: state.history,
         aiMemory: state.aiMemory,
@@ -2846,7 +3156,11 @@ textarea {
       checkIn: state.checkIn,
       healthSummary: aiHealthSummary(),
       recentExperienceSummary: recentExperienceSummary(),
-      memory: activeMemorySummary()
+      memory: activeMemorySummary(),
+      scenario: state.scenario,
+      tasks: state.tasks.slice(0, 20),
+      boundaries: state.boundaries,
+      planningMode: state.planningMode
     };
   }
 
@@ -2923,7 +3237,7 @@ textarea {
     } catch (error) {
       state.ai.status = 'error';
       state.chat.loading = false;
-      state.chat.error = '小余暂时无法连接模型。可以稍后重试，或回到“回血”页使用离线规则。';
+      state.chat.error = '小余暂时无法连接模型。可以稍后重试，或回到“今天”页使用离线规则。';
       state.chat.messages.push({
         role: 'assistant',
         content: '我暂时没连上模型服务。你的这条消息已经保留，可以检查 AI 连接后再继续。',
@@ -3011,7 +3325,9 @@ textarea {
       badge.setAttribute('aria-label', state.health.isDemo ? '查看演示数据说明' : '查看和编辑我的健康数据');
     }
 
-    if (state.tab === 'chat') {
+    if (state.tab === 'plan') {
+      app.innerHTML = renderPlan();
+    } else if (state.tab === 'chat') {
       app.innerHTML = renderChat();
     } else if (state.tab === 'map') {
       app.innerHTML = renderMap();
@@ -3029,7 +3345,10 @@ textarea {
       app.innerHTML = renderHome();
     }
 
-    app.scrollTop = state.tab === 'chat' ? app.scrollHeight : 0;
+    app.scrollTop =
+      state.tab === 'chat' || (state.tab === 'plan' && state.plan)
+        ? app.scrollHeight
+        : 0;
   }
 
   function updateTabs() {
@@ -3181,7 +3500,7 @@ textarea {
       </div>
 
       ${!state.settings.suggestions ? '<div class="note-box">你已经关闭了主动建议。仍可在“我的”中重新打开。</div>' : ''}
-      <p class="footer-note">回血实验室不是医疗器械，也不替代专业心理或医疗服务。</p>
+      <p class="footer-note">小有余力不是医疗器械，也不替代专业心理或医疗服务。</p>
     `;
   }
 
@@ -3274,6 +3593,182 @@ textarea {
         <button class="primary-button" type="button" data-action="send-chat" ${state.chat.loading ? 'disabled' : ''}>发送</button>
       </div>
       <p class="footer-note">小余不是医生。出现明显不适或持续心理困扰时，请停止实验并寻求专业帮助。</p>
+    `;
+  }
+
+  function daysUntil(dateString) {
+    const due = new Date(String(dateString) + 'T23:59:59');
+    const now = new Date();
+    return Math.ceil((due.getTime() - now.getTime()) / 86400000);
+  }
+
+  function dueLabel(dateString) {
+    const days = daysUntil(dateString);
+    if (days < 0) return '已过期 ' + Math.abs(days) + ' 天';
+    if (days === 0) return '今天截止';
+    if (days === 1) return '明天截止';
+    if (days <= 7) return days + ' 天后截止';
+    return String(dateString).slice(5).replace('-', '/');
+  }
+
+  function taskRemaining(task) {
+    return Math.max(
+      0,
+      Math.round(Number(task.estimateMinutes || 0) * (1 - Number(task.progress || 0) / 100))
+    );
+  }
+
+  function capacitySummary() {
+    const tasks = Array.isArray(state.tasks) ? state.tasks : [];
+    const estimatedMinutes = tasks
+      .filter((task) => Number(task.progress) < 100)
+      .reduce((sum, task) => sum + taskRemaining(task), 0);
+    const weeklyAvailableMinutes = Math.max(0, Number(state.boundaries.weeklyAvailableMinutes) || 0);
+    let verdict = 'enough';
+    if (estimatedMinutes > weeklyAvailableMinutes) verdict = 'overloaded';
+    else if (estimatedMinutes > weeklyAvailableMinutes * 0.85) verdict = 'tight';
+    return {
+      estimatedMinutes,
+      weeklyAvailableMinutes,
+      remainingMinutes: weeklyAvailableMinutes - estimatedMinutes,
+      verdict
+    };
+  }
+
+  function scenarioMeta(id) {
+    return SCENARIOS.find((scenario) => scenario.id === id) || SCENARIOS[0];
+  }
+
+  function renderPlan() {
+    const capacity = capacitySummary();
+    const verdictText = {
+      enough: '有缓冲',
+      tight: '偏紧',
+      overloaded: '超出可用时间'
+    }[capacity.verdict];
+    const verdictClass = capacity.verdict === 'enough' ? '' : 'warn';
+    const tasks = (state.tasks || []).slice().sort((a, b) =>
+      String(a.dueDate).localeCompare(String(b.dueDate))
+    );
+    const activePlan = state.plan;
+    return `
+      ${pageHeader('任务与余力', '先排重要的事，再给余力留位置', 'AI可以选用。即使使用规划，也只生成可编辑草案，不会自动修改系统日历。')}
+
+      <div class="section-label"><span>当前场景</span><span>只改变建议语境</span></div>
+      <div class="chip-row scenario-row">
+        ${SCENARIOS.map((scenario) => `
+          <button class="chip" type="button" data-action="set-scenario" data-value="${scenario.id}" aria-pressed="${state.scenario === scenario.id}">
+            ${escapeHtml(scenario.label)}<small>${escapeHtml(scenario.hint)}</small>
+          </button>
+        `).join('')}
+      </div>
+
+      <section class="card capacity-card">
+        <div class="state-kicker">
+          <span class="status-pill ${verdictClass}">${escapeHtml(verdictText)}</span>
+          <button class="muted-link" type="button" data-action="edit-boundaries">余力底线</button>
+        </div>
+        <div class="capacity-numbers">
+          <div><strong>${capacity.estimatedMinutes}</strong><span>预计任务分钟</span></div>
+          <div><strong>${capacity.weeklyAvailableMinutes}</strong><span>本周可用分钟</span></div>
+          <div><strong>${Math.abs(capacity.remainingMinutes)}</strong><span>${capacity.remainingMinutes >= 0 ? '剩余缓冲' : '超出分钟'}</span></div>
+        </div>
+        <p>${capacity.verdict === 'overloaded'
+          ? '预计任务量超过可用时间。下一步应缩小范围、调整优先级或寻求协作，而不是继续把日程塞满。'
+          : '这是基于你填写的时间估计，不是效率或健康评分。计划草案必须由你确认。'}</p>
+        <div class="meta-row">
+          <span>${escapeHtml(state.boundaries.startTime)} 后可安排</span>
+          <span>${escapeHtml(state.boundaries.bedtime)} 后不自动安排</span>
+          <span>专注上限 ${state.boundaries.maxFocusMinutes} 分钟</span>
+          <span>恢复 ${state.boundaries.restMinutes} 分钟</span>
+        </div>
+      </section>
+
+      <div class="section-label"><span>任务与截止时间</span><span>${state.scenario === 'exam' ? '示例任务可替换' : '包含示例任务'}</span></div>
+      <div class="task-tools">
+        <button class="secondary-button" type="button" data-action="open-task-editor">添加任务</button>
+        <button class="quiet-button" type="button" data-action="load-example-tasks">载入场景示例</button>
+        <label class="quiet-button import-button">
+          导入 ICS
+          <input id="icsInput" type="file" accept=".ics,text/calendar">
+        </label>
+      </div>
+
+      ${tasks.length ? tasks.map((task) => `
+        <article class="card task-card ${Number(task.progress) >= 100 ? 'completed' : ''}">
+          <div class="task-top">
+            <div>
+              <span class="task-type">${escapeHtml(task.type || '任务')}</span>
+              <h3>${escapeHtml(task.name)}</h3>
+              <p>${escapeHtml(dueLabel(task.dueDate))} · 预计还需 ${taskRemaining(task)} 分钟${task.fixed ? ' · 固定安排' : ''}</p>
+            </div>
+            <strong>${Number(task.progress) || 0}%</strong>
+          </div>
+          <div class="task-progress"><span style="width:${Math.max(0, Math.min(100, Number(task.progress) || 0))}%"></span></div>
+          <div class="task-actions">
+            <button class="quiet-button small" type="button" data-action="complete-task" data-value="${escapeHtml(task.id)}">标记完成</button>
+            <button class="quiet-button small" type="button" data-action="remove-task" data-value="${escapeHtml(task.id)}">移除</button>
+          </div>
+        </article>
+      `).join('') : '<div class="card card-pad task-empty">还没有任务。可以手动添加，也可以导入 ICS。</div>'}
+
+      <div class="section-label"><span>AI 是否参与规划</span><span>由你选择</span></div>
+      <section class="card card-pad">
+        <div class="chip-row">
+          ${[
+            ['off', '不规划'],
+            ['suggest', '只给建议'],
+            ['draft', '生成草案']
+          ].map(([value, label]) => `
+            <button class="chip" type="button" data-action="set-planning-mode" data-value="${value}" aria-pressed="${state.planningMode === value}">
+              ${label}
+            </button>
+          `).join('')}
+        </div>
+        <div class="button-stack">
+          <button class="primary-button" type="button" data-action="generate-plan" ${state.planningMode === 'off' || state.planLoading ? 'disabled' : ''}>
+            ${state.planningMode === 'off'
+              ? '已关闭 AI 规划'
+              : state.planLoading
+                ? '小余正在检查任务与时间……'
+                : state.planningMode === 'suggest'
+                  ? '让小余检查计划是否过满'
+                  : '让小余生成安排草案'}
+          </button>
+        </div>
+        <div class="data-note">草案不会自动写入日历，也不会突破你设置的睡眠边界和恢复底线。</div>
+      </section>
+
+      ${activePlan ? `
+        <div class="section-label"><span>小余的${state.planningMode === 'suggest' ? '容量建议' : '安排草案'}</span><span>可确认、可修改</span></div>
+        <section class="card plan-result-card">
+          <div class="state-kicker">
+            <span class="status-pill">${escapeHtml(verdictText)}</span>
+            <span class="text-small">${escapeHtml(activePlan.meta?.mode === 'mock' ? '接口演示' : 'AI生成')}</span>
+          </div>
+          <h3>${escapeHtml(activePlan.summary)}</h3>
+          <p>${escapeHtml(activePlan.planningNote)}</p>
+          ${activePlan.blocks.length ? `
+            <div class="plan-blocks">
+              ${activePlan.blocks.map((block) => `
+                <div class="plan-block ${escapeHtml(block.kind)}">
+                  <span>${escapeHtml(block.startTime)}–${escapeHtml(block.endTime)}</span>
+                  <div>
+                    <strong>${escapeHtml(block.title)}</strong>
+                    <p>${escapeHtml(block.reason)}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : '<div class="note-box">本次只检查容量，没有生成具体日程。</div>'}
+          <div class="learned-box">
+            <strong>完成后继续确认</strong>
+            <span>${escapeHtml(activePlan.followUpQuestion)}</span>
+          </div>
+          <div class="data-note">${escapeHtml(activePlan.safetyNote)}</div>
+        </section>
+      ` : ''}
+      <p class="footer-note">安排只是草案，不替代用户决定；疲劳或过满时可以缩小范围，而不是继续硬撑。</p>
     `;
   }
 
@@ -3483,7 +3978,7 @@ textarea {
           <textarea id="feedbackNote" placeholder="例如：不想说话 / 下次想长一点 / 比想象中容易">${escapeHtml(state.feedback.note)}</textarea>
         </div>
         <div class="button-stack">
-          <button class="primary-button" type="button" data-action="submit-feedback">记入我的回血图谱</button>
+          <button class="primary-button" type="button" data-action="submit-feedback">记入我的余力画像</button>
           <button class="quiet-button" type="button" data-action="back-home">先不记录</button>
         </div>
       </section>
@@ -3524,7 +4019,7 @@ textarea {
           </div>
         ` : ''}
         <div class="button-stack">
-          <button class="primary-button" type="button" data-action="view-map">看看我的回血足迹</button>
+          <button class="primary-button" type="button" data-action="view-map">看看我的余力足迹</button>
           <button class="quiet-button" type="button" data-action="back-home">回到今天</button>
         </div>
       </section>
@@ -3536,7 +4031,7 @@ textarea {
     const recent = state.history.slice().reverse().slice(0, 8);
     const topCategory = profile.topCategory;
     return `
-      ${pageHeader('你的真实体验', '回血足迹', '这里记录的不是“健康分数”，而是你在不同状态下试过什么、是否愿意再来。')}
+      ${pageHeader('你的真实体验', '余力足迹', '这里记录的不是“健康分数”，而是你在不同状态下试过什么、是否愿意再来。')}
 
       <div class="compact-summary">
         <div><strong>${profile.total}</strong><span>次实验</span></div>
@@ -3879,6 +4374,318 @@ textarea {
     }
   }
 
+  function setScenario(scenarioId) {
+    if (!SCENARIOS.some((scenario) => scenario.id === scenarioId)) return;
+    state.scenario = scenarioId;
+    state.plan = null;
+    persist();
+    render();
+    toast('已切换到' + scenarioMeta(scenarioId).label);
+  }
+
+  function loadExampleTasks() {
+    if (state.tasks.some((task) => !task.demo)) {
+      if (!window.confirm('这会替换你手动添加的任务，继续吗？')) return;
+    }
+    state.tasks = exampleTasksFor(state.scenario);
+    state.plan = null;
+    persist();
+    render();
+    toast('已载入' + scenarioMeta(state.scenario).label + '示例');
+  }
+
+  function openTaskEditor() {
+    sheet.innerHTML = `
+      <h2>添加任务或截止时间</h2>
+      <p>预计耗时是粗略估计，不需要很准确。它只用于检查计划是否过满。</p>
+      <label class="health-field full">
+        <span>任务名称</span>
+        <input id="taskName" type="text" maxlength="80" placeholder="例如：论文方法部分">
+      </label>
+      <div class="health-grid">
+        <label class="health-field">
+          <span>类型</span>
+          <select id="taskType">
+            <option>考试</option><option>课程</option><option>DDL</option>
+            <option>论文</option><option>比赛</option><option>其他</option>
+          </select>
+        </label>
+        <label class="health-field">
+          <span>截止日期</span>
+          <input id="taskDue" type="date" value="${localDateOffset(1)}">
+        </label>
+        <label class="health-field">
+          <span>预计总时长（分钟）</span>
+          <input id="taskEstimate" type="number" min="5" max="1440" step="5" value="60">
+        </label>
+        <label class="health-field">
+          <span>当前完成度（%）</span>
+          <input id="taskProgress" type="number" min="0" max="100" step="5" value="0">
+        </label>
+      </div>
+      <label class="form-check">
+        <input id="taskFixed" type="checkbox">
+        <span>这是固定时间，不能由 AI 移动</span>
+      </label>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="save-task">保存任务</button>
+        <button class="quiet-button" type="button" data-action="close-sheet">取消</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    window.setTimeout(() => document.getElementById('taskName')?.focus(), 80);
+  }
+
+  function saveTask() {
+    const name = String(document.getElementById('taskName')?.value || '').trim().slice(0, 80);
+    const type = String(document.getElementById('taskType')?.value || '其他');
+    const dueDate = String(document.getElementById('taskDue')?.value || '');
+    const estimateMinutes = Number(document.getElementById('taskEstimate')?.value);
+    const progress = Number(document.getElementById('taskProgress')?.value);
+    const fixed = Boolean(document.getElementById('taskFixed')?.checked);
+    if (name.length < 2) {
+      toast('请写清楚任务名称');
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+      toast('请选择截止日期');
+      return;
+    }
+    if (!Number.isFinite(estimateMinutes) || estimateMinutes < 5 || estimateMinutes > 1440) {
+      toast('预计时长应在 5—1440 分钟之间');
+      return;
+    }
+    if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+      toast('完成度应在 0—100% 之间');
+      return;
+    }
+    state.tasks.push({
+      id: 'task-' + Date.now(),
+      name,
+      type,
+      dueDate,
+      estimateMinutes: Math.round(estimateMinutes),
+      progress: Math.round(progress),
+      fixed,
+      demo: false
+    });
+    state.tasks.sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+    state.plan = null;
+    persist();
+    closeSheet(false);
+    render();
+    toast('任务已加入时间轴');
+  }
+
+  function completeTask(taskId) {
+    const task = state.tasks.find((item) => item.id === taskId);
+    if (!task) return;
+    task.progress = 100;
+    state.plan = null;
+    persist();
+    render();
+    toast('任务已标记完成');
+  }
+
+  function removeTask(taskId) {
+    const task = state.tasks.find((item) => item.id === taskId);
+    if (!task) return;
+    if (!window.confirm('移除任务“' + task.name + '”吗？')) return;
+    state.tasks = state.tasks.filter((item) => item.id !== taskId);
+    state.plan = null;
+    persist();
+    render();
+    toast('任务已移除');
+  }
+
+  function openBoundaryEditor() {
+    const b = state.boundaries;
+    sheet.innerHTML = `
+      <h2>设置余力底线</h2>
+      <p>这些是 AI 规划时不能默认突破的边界。你可以随时修改，但改动前请考虑真实精力。</p>
+      <div class="health-grid">
+        <label class="health-field"><span>开始安排时间</span><input id="boundaryStart" type="time" value="${escapeHtml(b.startTime)}"></label>
+        <label class="health-field"><span>不再自动安排</span><input id="boundaryBed" type="time" value="${escapeHtml(b.bedtime)}"></label>
+        <label class="health-field"><span>今天可安排（分钟）</span><input id="boundaryToday" type="number" min="15" max="1440" step="15" value="${b.availableTodayMinutes}"></label>
+        <label class="health-field"><span>本周可用（分钟）</span><input id="boundaryWeek" type="number" min="0" max="10080" step="30" value="${b.weeklyAvailableMinutes}"></label>
+        <label class="health-field"><span>连续专注上限</span><input id="boundaryFocus" type="number" min="10" max="180" step="5" value="${b.maxFocusMinutes}"></label>
+        <label class="health-field"><span>恢复间隔（分钟）</span><input id="boundaryRest" type="number" min="0" max="60" step="5" value="${b.restMinutes}"></label>
+      </div>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="save-boundaries">保存我的边界</button>
+        <button class="quiet-button" type="button" data-action="close-sheet">取消</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    sheet.querySelector('input,button')?.focus();
+  }
+
+  function saveBoundaries() {
+    const get = (id) => document.getElementById(id)?.value;
+    const next = {
+      startTime: String(get('boundaryStart') || ''),
+      bedtime: String(get('boundaryBed') || ''),
+      availableTodayMinutes: Number(get('boundaryToday')),
+      weeklyAvailableMinutes: Number(get('boundaryWeek')),
+      maxFocusMinutes: Number(get('boundaryFocus')),
+      restMinutes: Number(get('boundaryRest'))
+    };
+    const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const start = Number(next.startTime.slice(0, 2)) * 60 + Number(next.startTime.slice(3));
+    const bed = Number(next.bedtime.slice(0, 2)) * 60 + Number(next.bedtime.slice(3));
+    const valid =
+      timePattern.test(next.startTime) && timePattern.test(next.bedtime) && start < bed &&
+      next.availableTodayMinutes >= 15 && next.availableTodayMinutes <= 1440 &&
+      next.weeklyAvailableMinutes >= 0 && next.weeklyAvailableMinutes <= 10080 &&
+      next.maxFocusMinutes >= 10 && next.maxFocusMinutes <= 180 &&
+      next.restMinutes >= 0 && next.restMinutes <= 60;
+    if (!valid) {
+      toast('边界数值不合理，请检查时间和分钟数');
+      return;
+    }
+    state.boundaries = next;
+    state.plan = null;
+    persist();
+    closeSheet(false);
+    render();
+    toast('余力底线已更新');
+  }
+
+  function setPlanningMode(mode) {
+    if (!['off', 'suggest', 'draft'].includes(mode)) return;
+    state.planningMode = mode;
+    if (mode === 'off') state.plan = null;
+    persist();
+    render();
+  }
+
+  function parseIcsDate(raw) {
+    const value = String(raw || '').trim().replace(/^.*:/, '');
+    const digits = value.replace(/[^0-9]/g, '');
+    if (digits.length < 8) return null;
+    return digits.slice(0, 4) + '-' + digits.slice(4, 6) + '-' + digits.slice(6, 8);
+  }
+
+  function parseIcsContent(content) {
+    const lines = String(content || '')
+      .replace(/\r?\n[ \t]/g, '')
+      .split(/\r?\n/);
+    const events = [];
+    let active = null;
+    lines.forEach((line) => {
+      if (line === 'BEGIN:VEVENT') {
+        active = {};
+      } else if (line === 'END:VEVENT') {
+        if (active?.summary && active?.dueDate) events.push(active);
+        active = null;
+      } else if (active) {
+        if (line.startsWith('SUMMARY')) active.summary = line.replace(/^.*:/, '').trim().slice(0, 80);
+        if (line.startsWith('DTSTART')) active.dueDate = parseIcsDate(line);
+      }
+    });
+    return events.slice(0, 20).map((event, index) => ({
+      id: 'ics-' + Date.now() + '-' + index,
+      name: event.summary,
+      type: '日历',
+      dueDate: event.dueDate,
+      estimateMinutes: 60,
+      progress: 0,
+      fixed: true,
+      demo: false,
+      source: 'ICS'
+    }));
+  }
+
+  async function importIcsFile(file) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const imported = parseIcsContent(text);
+      if (!imported.length) {
+        toast('没有在 ICS 中找到带日期和标题的事件');
+        return;
+      }
+      const existingKeys = new Set(state.tasks.map((task) => task.name + '|' + task.dueDate));
+      const fresh = imported.filter((task) => !existingKeys.has(task.name + '|' + task.dueDate));
+      state.tasks = state.tasks.concat(fresh);
+      state.tasks.sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+      state.plan = null;
+      persist();
+      render();
+      toast('已导入 ' + fresh.length + ' 个日历事项');
+    } catch (error) {
+      toast('ICS 读取失败，请检查文件格式');
+    }
+  }
+
+  async function generatePlan() {
+    if (state.planningMode === 'off') return;
+    if (!state.tasks.length) {
+      toast('先添加至少一个任务');
+      return;
+    }
+    if (location.protocol === 'file:') {
+      openAiSetupSheet();
+      return;
+    }
+
+    state.planLoading = true;
+    persist();
+    render();
+    try {
+      const response = await fetch('/api/ai/plan', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          scenario: state.scenario,
+          planningMode: state.planningMode,
+          tasks: state.tasks.slice(0, 20),
+          boundaries: state.boundaries,
+          checkIn: state.checkIn,
+          healthSummary: aiHealthSummary(),
+          recentExperienceSummary: recentExperienceSummary(),
+          memory: activeMemorySummary(),
+          recoveryCandidates: suggestions().map((item) => ({
+            id: item.activity.id,
+            name: item.activity.name,
+            minutes: item.activity.minutes,
+            energy: item.activity.energy,
+            social: item.activity.social
+          }))
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.plan) {
+        throw new Error(data.message || data.error || 'PLAN_REQUEST_FAILED');
+      }
+      state.ai.status = 'ready';
+      state.ai.mode = data.meta?.mode || 'live';
+      state.ai.provider = data.meta?.provider || state.ai.provider;
+      state.ai.model = data.meta?.model || state.ai.model;
+      state.plan = Object.assign({}, data.plan, {
+        meta: data.meta || {},
+        generatedAt: new Date().toISOString()
+      });
+      state.planLoading = false;
+      state.interactionLog.push({
+        at: new Date().toISOString(),
+        type: 'ai_plan',
+        scenario: state.scenario,
+        planningMode: state.planningMode,
+        blockCount: data.plan.blocks.length
+      });
+      persist();
+      render();
+    } catch (error) {
+      state.planLoading = false;
+      state.plan = null;
+      state.ai.status = 'error';
+      persist();
+      render();
+      toast('计划服务暂不可用，任务和边界已保留');
+    }
+  }
+
   function closeSheet(returnFocus) {
     sheetWrap.hidden = true;
     sheet.innerHTML = '';
@@ -4101,6 +4908,12 @@ textarea {
     state.aiMemory = [];
     state.health = defaultHealth();
     state.checkIn = Object.assign({}, E.DEFAULT_CHECKIN);
+    state.scenario = 'exam';
+    state.tasks = exampleTasksFor('exam');
+    state.boundaries = defaultBoundaries();
+    state.planningMode = 'draft';
+    state.plan = null;
+    state.planLoading = false;
     state.chat = { messages: [], loading: false, error: null, lastPlan: null };
     state.interactionLog = [];
     state.selectedId = null;
@@ -4149,6 +4962,36 @@ textarea {
         break;
       case 'set-social':
         setCheckIn('social', target.dataset.value);
+        break;
+      case 'set-scenario':
+        setScenario(target.dataset.value);
+        break;
+      case 'load-example-tasks':
+        loadExampleTasks();
+        break;
+      case 'open-task-editor':
+        openTaskEditor();
+        break;
+      case 'save-task':
+        saveTask();
+        break;
+      case 'complete-task':
+        completeTask(target.dataset.value);
+        break;
+      case 'remove-task':
+        removeTask(target.dataset.value);
+        break;
+      case 'edit-boundaries':
+        openBoundaryEditor();
+        break;
+      case 'save-boundaries':
+        saveBoundaries();
+        break;
+      case 'set-planning-mode':
+        setPlanningMode(target.dataset.value);
+        break;
+      case 'generate-plan':
+        generatePlan();
         break;
       case 'open-correction':
         openCorrectionSheet();
@@ -4312,6 +5155,11 @@ textarea {
 
   document.addEventListener('change', (event) => {
     const input = event.target;
+    if (input.id === 'icsInput') {
+      importIcsFile(input.files && input.files[0]);
+      input.value = '';
+      return;
+    }
     if (input.matches('[data-memory]')) {
       const memory = state.aiMemory.find((item) => item.id === input.dataset.memory);
       if (memory) memory.enabled = input.checked;

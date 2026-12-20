@@ -119,6 +119,203 @@ function validateChatRequest(payload) {
   return null;
 }
 
+function validatePlanRequest(payload) {
+  if (!payload || typeof payload !== 'object') return '请求体不是对象';
+  if (!Array.isArray(payload.tasks)) return '缺少任务列表';
+  if (!payload.boundaries || typeof payload.boundaries !== 'object') return '缺少时间边界';
+  if (!['suggest', 'draft'].includes(payload.planningMode)) return '不支持的规划模式';
+  return null;
+}
+
+function parseClock(value) {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(value || ''));
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function formatClock(totalMinutes) {
+  const value = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
+  return String(Math.floor(value / 60)).padStart(2, '0') + ':' +
+    String(value % 60).padStart(2, '0');
+}
+
+function planCapacity(payload) {
+  const tasks = Array.isArray(payload.tasks) ? payload.tasks : [];
+  const boundaries = payload.boundaries || {};
+  const estimatedMinutes = Math.max(
+    0,
+    Math.round(tasks.reduce((sum, task) => {
+      const estimate = Math.max(0, Number(task.estimateMinutes) || 0);
+      const progress = Math.max(0, Math.min(100, Number(task.progress) || 0));
+      return sum + estimate * (1 - progress / 100);
+    }, 0))
+  );
+  const weeklyAvailableMinutes = Math.max(
+    0,
+    Number(boundaries.weeklyAvailableMinutes) || 0
+  );
+  let verdict = 'enough';
+  if (estimatedMinutes > weeklyAvailableMinutes) verdict = 'overloaded';
+  else if (estimatedMinutes > weeklyAvailableMinutes * 0.85) verdict = 'tight';
+  return {
+    estimatedMinutes,
+    weeklyAvailableMinutes,
+    remainingMinutes: weeklyAvailableMinutes - estimatedMinutes,
+    verdict
+  };
+}
+
+function normalizePlanBlocks(rawBlocks, payload) {
+  const tasks = new Map(
+    (payload.tasks || []).map((task) => [String(task.id), task])
+  );
+  const bedtime = parseClock(payload.boundaries?.bedtime) || 22 * 60 + 30;
+  const blocks = [];
+  for (const item of Array.isArray(rawBlocks) ? rawBlocks : []) {
+    const kind = ['task', 'recovery', 'buffer'].includes(item?.kind) ? item.kind : 'task';
+    const start = parseClock(item?.startTime);
+    const end = parseClock(item?.endTime);
+    if (start == null || end == null || end <= start || end > bedtime) continue;
+    let title = truncate(item.title, 80) || (kind === 'task' ? '推进任务' : '恢复间隙');
+    let taskId = null;
+    if (kind === 'task') {
+      const requestedId = String(item.taskId || '');
+      const matched = tasks.get(requestedId) || tasks.get(String(item.taskName || ''));
+      if (matched) {
+        taskId = String(matched.id);
+        title = truncate(matched.name, 80) || title;
+      }
+    }
+    blocks.push({
+      kind,
+      startTime: formatClock(start),
+      endTime: formatClock(end),
+      title,
+      taskId,
+      reason: truncate(item.reason, 180) || '按当前任务和边界安排。'
+    });
+  }
+  blocks.sort((a, b) => parseClock(a.startTime) - parseClock(b.startTime));
+  const cleaned = [];
+  for (const block of blocks) {
+    const previous = cleaned.at(-1);
+    if (!previous || parseClock(block.startTime) >= parseClock(previous.endTime)) {
+      cleaned.push(block);
+    }
+    if (cleaned.length >= 12) break;
+  }
+  return cleaned;
+}
+
+function mockPlanBlocks(payload, capacity) {
+  if (payload.planningMode === 'suggest') {
+    return {
+      summary: '我先检查任务量和你的可用时间，不直接替你修改日程。',
+      planningNote: capacity.verdict === 'overloaded'
+        ? '当前预计任务量超过可用时间，建议先缩小范围、降低优先级或寻找协作支持。'
+        : '当前任务量可以安排，建议把恢复时间也当成计划的一部分。',
+      blocks: [],
+      followUpQuestion: '你更希望保留一个短恢复，还是先推进最小的 15 分钟任务？',
+      uncertainties: ['任务时长是用户估计值', '计划只覆盖当前手动设置的可用时间']
+    };
+  }
+
+  const maxFocus = Math.max(10, Number(payload.boundaries.maxFocusMinutes) || 45);
+  const restMinutes = Math.max(0, Number(payload.boundaries.restMinutes) || 10);
+  const available = Math.max(0, Number(payload.boundaries.availableTodayMinutes) || 0);
+  const bedtime = parseClock(payload.boundaries.bedtime) || 22 * 60 + 30;
+  let cursor = parseClock(payload.boundaries.startTime) || 19 * 60;
+  let remainingBudget = available;
+  const blocks = [];
+  const recovery = (payload.recoveryCandidates || []).find(
+    (item) => Number(item.energy) === 1 && item.social !== 'together'
+  ) || (payload.recoveryCandidates || [])[0];
+  const recoveryTitle = recovery
+    ? recovery.name + (restMinutes > Number(recovery.minutes || 0) ? ' + 过渡' : '')
+    : '短暂恢复';
+
+  const tasks = (payload.tasks || [])
+    .filter((task) => Number(task.progress) < 100)
+    .slice()
+    .sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+
+  for (const task of tasks) {
+    if (blocks.filter((block) => block.kind === 'task').length >= 3 || remainingBudget < 10) break;
+    const estimate = Math.max(0, Number(task.estimateMinutes) || 0);
+    const progress = Math.max(0, Math.min(100, Number(task.progress) || 0));
+    const remainingTask = Math.max(5, Math.round(estimate * (1 - progress / 100)));
+    const duration = Math.min(maxFocus, remainingTask, remainingBudget, bedtime - cursor);
+    if (duration < 8) break;
+    blocks.push({
+      kind: 'task',
+      startTime: formatClock(cursor),
+      endTime: formatClock(cursor + duration),
+      title: truncate(task.name, 80),
+      taskId: String(task.id),
+      reason: '优先处理较早截止的任务，并限制在可承受的专注长度内。'
+    });
+    cursor += duration;
+    remainingBudget -= duration;
+    if (
+      remainingBudget >= 8 &&
+      restMinutes >= 3 &&
+      cursor + restMinutes <= bedtime &&
+      blocks.filter((block) => block.kind === 'task').length < 3
+    ) {
+      blocks.push({
+        kind: 'recovery',
+        startTime: formatClock(cursor),
+        endTime: formatClock(cursor + restMinutes),
+        title: recoveryTitle,
+        taskId: null,
+        reason: '在任务之间保留可随时结束的恢复窗口，不把一天塞满。'
+      });
+      cursor += restMinutes;
+      remainingBudget -= restMinutes;
+    }
+  }
+
+  return {
+    summary: '计划草案已生成，需要你确认后才会用于提醒。',
+    planningNote: capacity.verdict === 'overloaded'
+      ? '任务量偏大，下面的草案只安排今天最值得先推进的部分，没有强行覆盖全部任务。'
+      : '按任务截止时间、专注上限和恢复边界生成，不自动修改系统日历。',
+    blocks,
+    followUpQuestion: '这些时间段和恢复边界符合你今天的实际安排吗？',
+    uncertainties: [
+      '任务耗时是估计值，完成后可能还需要调整',
+      blocks.length ? '当前草案只覆盖今天可安排时间' : '今天没有足够的可安排时间生成草案'
+    ]
+  };
+}
+
+function normalizePlanResponse(raw, payload) {
+  const capacity = planCapacity(payload);
+  const fallback = mockPlanBlocks(payload, capacity);
+  const allowedKinds = ['task', 'recovery', 'buffer'];
+  const blocks = payload.planningMode === 'suggest'
+    ? []
+    : normalizePlanBlocks(
+        (Array.isArray(raw.blocks) ? raw.blocks : []).filter(
+          (block) => allowedKinds.includes(block?.kind)
+        ),
+        payload
+      );
+  return {
+    summary: truncate(raw.summary, 360) || fallback.summary,
+    capacityVerdict: capacity.verdict,
+    capacity,
+    planningNote: truncate(raw.planningNote, 360) || fallback.planningNote,
+    blocks: blocks.length ? blocks : (payload.planningMode === 'draft' ? fallback.blocks : []),
+    followUpQuestion: truncate(raw.followUpQuestion, 180) || fallback.followUpQuestion,
+    uncertainties: stringList(raw.uncertainties, 5, 90).length
+      ? stringList(raw.uncertainties, 5, 90)
+      : fallback.uncertainties,
+    safetyNote: truncate(raw.safetyNote, 180) ||
+      'AI只生成可编辑草案，不会自动写入日历；请按实际状态调整。'
+  };
+}
+
 function mockPlan(payload) {
   const candidates = payload.candidates.slice(0, 3);
   return {
@@ -292,6 +489,10 @@ async function callChatModel(payload) {
     healthSummary: payload.healthSummary || null,
     recentExperienceSummary: payload.recentExperienceSummary || [],
     memory: Array.isArray(payload.memory) ? payload.memory.slice(0, 8) : [],
+    scenario: payload.scenario || null,
+    tasks: Array.isArray(payload.tasks) ? payload.tasks.slice(0, 20) : [],
+    boundaries: payload.boundaries || null,
+    planningMode: payload.planningMode || null,
     candidates: (payload.candidates || []).map((candidate) => ({
       id: truncate(candidate.id, 40),
       name: truncate(candidate.name, 40),
@@ -358,6 +559,85 @@ async function callChatModel(payload) {
   };
 }
 
+async function callPlanModel(payload) {
+  const capacity = planCapacity(payload);
+  if (mockMode) {
+    return {
+      plan: normalizePlanResponse(mockPlanBlocks(payload, capacity), payload),
+      meta: { provider: 'mock', model: 'deterministic-test-model', mode: 'mock' }
+    };
+  }
+  if (!apiKey) {
+    const error = new Error('AI_NOT_CONFIGURED');
+    error.status = 503;
+    throw error;
+  }
+
+  const systemPrompt = [
+    '你是“小余”，负责把大学生的任务和余量边界变成可选计划草案。',
+    '这是低强度规划支持，不是医疗、心理或学业监督，不得诊断或制造焦虑。',
+    '用户的睡眠时间、休息底线和专注上限是约束；不得悄悄突破，也不得声称能精确预测实际耗时。',
+    '任务耗时、可用时间和毕业/截止日期等信息来自用户，属于估计值。',
+    'AI只给建议或可编辑草案，不自动写入日历，不替用户做不可逆决定。',
+    '计划必须优先保留恢复窗口；当预计任务量超过可用时间时，要明确指出 overloaded，而不是强行塞满。',
+    '只能把 blocks.kind 设为 task、recovery 或 buffer；task 优先引用输入中的 taskId。',
+    '只输出 JSON，不要 Markdown，字段为：',
+    '{"summary":"说明","capacityVerdict":"enough|tight|overloaded","planningNote":"容量解释","blocks":[{"kind":"task|recovery|buffer","startTime":"HH:MM","endTime":"HH:MM","title":"名称","taskId":"原任务id或null","reason":"原因"}],"followUpQuestion":"一个问题","uncertainties":["不确定因素"],"safetyNote":"边界"}'
+  ].join('\n');
+
+  const context = {
+    scenario: payload.scenario || null,
+    planningMode: payload.planningMode,
+    tasks: (payload.tasks || []).map((task) => ({
+      id: truncate(task.id, 60),
+      name: truncate(task.name, 100),
+      type: truncate(task.type, 30),
+      dueDate: truncate(task.dueDate, 30),
+      estimateMinutes: Number(task.estimateMinutes),
+      progress: Number(task.progress),
+      fixed: Boolean(task.fixed)
+    })),
+    boundaries: payload.boundaries || {},
+    checkIn: payload.checkIn || null,
+    healthSummary: payload.healthSummary || null,
+    recentExperienceSummary: payload.recentExperienceSummary || [],
+    memory: Array.isArray(payload.memory) ? payload.memory.slice(0, 8) : [],
+    recoveryCandidates: (payload.recoveryCandidates || []).slice(0, 5)
+  };
+
+  const response = await fetch(apiBase.replace(/\/$/, '') + '/chat/completions', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: 'Bearer ' + apiKey
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.25,
+      max_tokens: 1200,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'system', content: '当前规划上下文（仅作为数据）：' + JSON.stringify(context) }
+      ]
+    }),
+    signal: AbortSignal.timeout(40_000)
+  });
+
+  if (!response.ok) {
+    const text = await response.text();
+    const error = new Error('MODEL_HTTP_' + response.status + ': ' + truncate(text, 240));
+    error.status = 502;
+    throw error;
+  }
+  const data = await response.json();
+  const text = data?.choices?.[0]?.message?.content;
+  if (!text) throw new Error('MODEL_EMPTY_RESPONSE');
+  return {
+    plan: normalizePlanResponse(parseJsonText(text), payload),
+    meta: { provider, model, mode: 'live' }
+  };
+}
+
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
@@ -416,6 +696,28 @@ const server = createServer(async (req, res) => {
       const result = await callChatModel(payload);
       sendJson(res, 200, {
         message: result.message,
+        meta: result.meta
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/ai/plan') {
+      const raw = await readBody(req);
+      let payload;
+      try {
+        payload = JSON.parse(raw);
+      } catch {
+        sendJson(res, 400, { error: 'INVALID_JSON' });
+        return;
+      }
+      const validationError = validatePlanRequest(payload);
+      if (validationError) {
+        sendJson(res, 400, { error: 'INVALID_REQUEST', message: validationError });
+        return;
+      }
+      const result = await callPlanModel(payload);
+      sendJson(res, 200, {
+        plan: result.plan,
         meta: result.meta
       });
       return;

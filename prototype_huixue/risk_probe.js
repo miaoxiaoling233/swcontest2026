@@ -100,7 +100,7 @@ assert.equal(corrected.source, '仅使用主观签到');
 const output = {
   schema_version: 1,
   question_id: 'Q1',
-  scope: '回血实验室初赛网页原型',
+  scope: '小有余力初赛网页原型',
   generated_at: new Date().toISOString(),
   executability: {
     verdict: 'PASS',
@@ -139,7 +139,7 @@ const output = {
     memory_note: '纯本地规则，活动库为十项，不含模型推理。'
   },
   verdict: 'CONDITIONAL',
-  verdict_reason: '初赛演示原型可运行且推荐非退化；真实手表数据、Android 集成和考试周用户试验尚未完成。',
+  verdict_reason: '初赛演示原型可运行且推荐非退化；真实手表数据、Android 集成和高压任务期用户试验尚未完成。',
   fallback_trigger: '若 OPPO/Health Connect 或现有手表数据不可读取，则继续使用明确标注的演示数据或用户主动签到，不声称实时设备能力。'
 };
 

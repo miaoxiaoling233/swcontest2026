@@ -106,6 +106,46 @@ async function waitForServer() {
     3
   );
 
+  const planPayload = {
+    scenario: 'ddl',
+    planningMode: 'draft',
+    tasks: [
+      { id: 'task-1', name: '课程论文初稿', type: '论文', dueDate: '2026-12-19', estimateMinutes: 90, progress: 0, fixed: false },
+      { id: 'task-2', name: '小组报告', type: 'DDL', dueDate: '2026-12-21', estimateMinutes: 60, progress: 0, fixed: false }
+    ],
+    boundaries: {
+      startTime: '19:00',
+      bedtime: '22:30',
+      availableTodayMinutes: 120,
+      weeklyAvailableMinutes: 300,
+      maxFocusMinutes: 45,
+      restMinutes: 10
+    },
+    checkIn: { feeling: 'tired', energy: 2, minutes: 10, social: 'alone' },
+    memory: [],
+    recoveryCandidates: candidates
+  };
+  const planResponse = await fetch(base + '/api/ai/plan', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(planPayload)
+  });
+  assert.equal(planResponse.status, 200);
+  const planData = await planResponse.json();
+  assert.equal(planData.plan.capacity.estimatedMinutes, 150);
+  assert.equal(planData.plan.capacity.verdict, 'enough');
+  assert.ok(planData.plan.blocks.some((block) => block.kind === 'task'));
+  assert.ok(planData.plan.blocks.some((block) => block.kind === 'recovery'));
+  assert.ok(planData.plan.blocks.every((block) => block.endTime <= '22:30'));
+
+  const suggestResponse = await fetch(base + '/api/ai/plan', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(Object.assign({}, planPayload, { planningMode: 'suggest' }))
+  });
+  const suggestData = await suggestResponse.json();
+  assert.equal(suggestData.plan.blocks.length, 0);
+
   console.log('AI server tests passed');
 })().catch((error) => {
   console.error(error);

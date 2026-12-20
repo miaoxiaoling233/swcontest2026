@@ -26,12 +26,12 @@
   "blockers": [
     "The current runnable artifact is a web prototype with explicitly labeled demo data; it is not yet an Android APK.",
     "Android implementation route and wearable data access have not been tested; OPPO SDK scope and Xiaomi/Huawei compatibility remain unverified.",
-    "Exam-week user testing and final success thresholds remain incomplete."
+    "High-pressure task-period user testing and final success thresholds remain incomplete."
   ],
   "next_action": {
     "owner": "human",
     "skill": "decision-prompt-builder",
-    "reason": "Confirm the exam-week pilot's success threshold and acceptable failure before Android migration."
+    "reason": "Confirm the high-pressure task-period pilot's success threshold and acceptable failure before Android migration."
   },
-  "updated_at": "2026-12-14T00:31:49+08:00"
+  "updated_at": "2026-12-20T16:31:46+08:00"
 }

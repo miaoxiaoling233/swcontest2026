@@ -178,7 +178,7 @@ button {
   bottom: 12px;
   left: 14px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding: 8px 10px 9px;
   border: 1px solid rgba(216, 213, 203, 0.9);
   border-radius: 24px;
@@ -1136,6 +1136,30 @@ textarea {
   box-shadow: none;
 }
 
+.secondary-button:disabled,
+.quiet-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.empty-data-card {
+  margin-top: 10px;
+  padding: 17px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.empty-data-card h3 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.empty-data-card p {
+  margin: 0;
+}
+
 .ai-plan-card {
   margin-top: 14px;
   padding: 16px;
@@ -1172,6 +1196,434 @@ textarea {
 
 .option-card.ai-selected .role-pill {
   background: var(--violet-soft);
+  color: var(--violet);
+}
+
+.home-scenarios {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.home-scenario {
+  min-height: 64px;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-scenario.active {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.home-scenario strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.home-scenario span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+.home-scenario-empty {
+  grid-column: 1 / -1;
+  padding: 13px;
+  border: 1px dashed var(--line);
+  border-radius: 13px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.scenario-manager-card {
+  padding: 14px;
+}
+
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.scenario-option {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.scenario-option.active {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.scenario-select {
+  display: block;
+  width: 100%;
+  min-height: 57px;
+  padding: 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scenario-select strong {
+  display: block;
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.scenario-select span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.scenario-pin {
+  display: block;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-top: 1px solid rgba(224, 223, 216, 0.7);
+  background: rgba(255, 255, 255, 0.42);
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.scenario-pin[aria-pressed="true"] {
+  color: var(--teal);
+}
+
+.quiet-button.small.scenario-add-button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.scenario-manager-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.scenario-manager-actions .quiet-button.small {
+  width: 100%;
+  margin: 0;
+}
+
+.scenario-manage-list .setting-row:first-child {
+  border-top: 0;
+}
+
+.scenario-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.capacity-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.capacity-card {
+  margin-top: 10px;
+  padding: 17px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(176, 217, 205, 0.42), transparent 38%),
+    var(--surface);
+}
+
+.capacity-card > p {
+  margin: 13px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+
+.capacity-numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 13px;
+}
+
+.capacity-numbers div {
+  padding: 12px 8px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.62);
+  text-align: center;
+}
+
+.capacity-numbers strong {
+  display: block;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.capacity-numbers span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.task-tools {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.task-tools .secondary-button,
+.task-tools .quiet-button {
+  width: auto;
+  min-height: 42px;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 11px;
+  text-align: center;
+}
+
+.import-button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.import-button input {
+  display: none;
+}
+
+.task-card {
+  margin-top: 9px;
+  padding: 14px;
+}
+
+.task-card.completed {
+  opacity: 0.72;
+}
+
+.task-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.task-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.task-type {
+  display: inline-flex;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.task-top h3 {
+  margin: 7px 0 0;
+  font-size: 14px;
+}
+
+.task-top p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.task-percent {
+  min-width: 42px;
+  text-align: right;
+}
+
+.task-percent strong {
+  display: block;
+  color: var(--teal);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-percent span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 8.5px;
+}
+
+.event-card {
+  display: grid;
+  grid-template-columns: 49px 1fr auto;
+  align-items: center;
+  gap: 11px;
+  margin-top: 9px;
+  padding: 13px;
+  border-color: #ded6c4;
+  background: linear-gradient(135deg, #fffdf8, #f7f1e5);
+}
+
+.event-date {
+  display: grid;
+  width: 48px;
+  height: 52px;
+  place-items: center;
+  align-content: center;
+  border-radius: 13px;
+  background: var(--gold-soft);
+  color: var(--gold);
+}
+
+.event-date span {
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.event-date strong {
+  font-size: 18px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-copy {
+  min-width: 0;
+}
+
+.event-label {
+  display: inline-flex;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: #f1e7cd;
+  color: #7c6320;
+  font-size: 8.5px;
+  font-weight: 750;
+}
+
+.event-copy h3 {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+
+.event-copy p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 9.5px;
+}
+
+.task-progress {
+  height: 6px;
+  margin-top: 11px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--surface-2);
+}
+
+.task-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--teal);
+}
+
+.task-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.quiet-button.small {
+  width: auto;
+  min-height: 35px;
+  padding: 7px 11px;
+  font-size: 10px;
+}
+
+.task-empty {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.plan-result-card {
+  margin-top: 10px;
+  padding: 17px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(139, 121, 190, 0.18), transparent 40%),
+    var(--surface);
+}
+
+.plan-result-card > h3 {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.plan-result-card > p {
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.plan-blocks {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.plan-block {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 10px;
+  padding: 11px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.plan-block > span {
+  color: var(--teal);
+  font-size: 10px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-block strong {
+  display: block;
+  font-size: 11px;
+}
+
+.plan-block p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+.plan-block.recovery {
+  background: var(--violet-soft);
+}
+
+.plan-block.recovery > span {
   color: var(--violet);
 }
 
@@ -1598,7 +2050,8 @@ textarea {
   margin-top: 2px;
 }
 
-.health-field input {
+.health-field input,
+.health-field select {
   width: 100%;
   min-height: 42px;
   padding: 9px 10px;
@@ -1607,6 +2060,21 @@ textarea {
   background: var(--surface-2);
   color: var(--ink);
   font-size: 13px;
+}
+
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.form-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--teal);
 }
 
 .toast {
@@ -1684,7 +2152,7 @@ textarea {
         </span>
         <span>小有余力</span>
       </div>
-      <button class="demo-badge" id="dataBadge" type="button" data-action="open-data-info">演示数据</button>
+      <button class="demo-badge" id="dataBadge" type="button" data-action="open-data-info">未录入</button>
     </header>
 
     <div id="app" class="app" aria-live="polite"></div>
@@ -1692,11 +2160,15 @@ textarea {
     <nav class="tabbar" aria-label="主导航">
       <button type="button" data-tab="home" data-active="true">
         <span class="nav-glyph" aria-hidden="true">◌</span>
-        <span>回血</span>
+        <span>今天</span>
       </button>
       <button type="button" data-tab="chat">
         <span class="nav-glyph" aria-hidden="true">✦</span>
         <span>小余</span>
+      </button>
+      <button type="button" data-tab="plan">
+        <span class="nav-glyph" aria-hidden="true">▦</span>
+        <span>安排</span>
       </button>
       <button type="button" data-tab="map">
         <span class="nav-glyph" aria-hidden="true">⌁</span>
@@ -1717,7 +2189,7 @@ textarea {
   </main>
 
   <script>
-/* 回血实验室 · 纯逻辑原型
+/* 小有余力 · 纯逻辑原型
  * 不调用网络，不依赖第三方库。浏览器和 Node 都可以运行。
  */
 (function (root) {
@@ -2385,7 +2857,7 @@ textarea {
 
   function exportState(history, settings) {
     return {
-      app: '回血实验室原型',
+      app: '小有余力原型',
       exportedAt: new Date().toISOString(),
       dataKind: 'local-demo',
       history,
@@ -2427,34 +2899,112 @@ textarea {
   'use strict';
 
   const E = window.HuixueEngine;
-  const STORAGE_KEY = 'huixue-lab-v1';
-  const DEFAULT_AI_MEMORY = [
-    {
-      id: 'prefer-感官',
-      type: 'prefer-category',
-      value: '感官',
-      text: '感官切换类通常更容易让我恢复',
-      source: '演示历史中的正向体验',
-      enabled: true
-    },
-    {
-      id: 'prefer-创作',
-      type: 'prefer-category',
-      value: '创作',
-      text: '写三句话曾让我产生一点好奇',
-      source: '演示历史中的兴趣线索',
-      enabled: true
-    },
-    {
-      id: 'avoid-call',
-      type: 'avoid-activity',
-      value: 'call',
-      text: '低精力时不想被安排需要持续交流的活动',
-      source: '演示历史中的明确负反馈',
-      enabled: true
-    }
+  const STORAGE_KEY = 'huixue-lab-v2';
+  const defaultAiMemory = () => [];
+  const defaultHealth = () => ({
+    source: '尚未录入',
+    lastSync: '',
+    sleepHours: null,
+    baselineSleepHours: null,
+    restingHr: null,
+    baselineRestingHr: null,
+    steps7d: null,
+    baselineSteps: null,
+    coverage: 0,
+    missingWindow: '',
+    isDemo: false,
+    hasData: false
+  });
+  const demoHealth = () => Object.assign({}, E.DEMO_HEALTH, {
+    isDemo: true,
+    hasData: true
+  });
+  const SCENARIOS = [
+    { id: 'exam', label: '考试周', hint: '复习与考试集中' },
+    { id: 'ddl', label: '赶 DDL', hint: '多个截止时间相连' },
+    { id: 'competition', label: '比赛准备', hint: '原型、材料和提交' },
+    { id: 'paper', label: '论文/课题', hint: '阅读、实验与写作' }
   ];
-  const defaultHealth = () => Object.assign({}, E.DEMO_HEALTH, { isDemo: true });
+  const defaultBoundaries = () => ({
+    startTime: '',
+    bedtime: '',
+    availableTodayMinutes: null,
+    weeklyAvailableMinutes: null,
+    maxFocusMinutes: null,
+    restMinutes: null
+  });
+
+  function localDateOffset(offsetDays) {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + offsetDays);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return year + '-' + month + '-' + day;
+  }
+
+  function exampleTasksFor(scenario) {
+    const templates = {
+      exam: [
+        { name: '整理数据结构重点', type: '复习', estimateMinutes: 90, dueOffset: 2 },
+        { name: '完成英语真题一套', type: '练习', estimateMinutes: 60, dueOffset: 4 },
+        { name: '实验报告收尾', type: 'DDL', estimateMinutes: 60, dueOffset: 6 }
+      ],
+      ddl: [
+        { name: '课程论文初稿', type: '论文', estimateMinutes: 180, dueOffset: 1 },
+        { name: '小组报告', type: 'DDL', estimateMinutes: 90, dueOffset: 3 },
+        { name: '实验报告', type: 'DDL', estimateMinutes: 60, dueOffset: 5 }
+      ],
+      competition: [
+        { name: '完善作品原型', type: '比赛', estimateMinutes: 240, dueOffset: 1 },
+        { name: '准备路演稿', type: '比赛', estimateMinutes: 60, dueOffset: 3 },
+        { name: '核对提交材料', type: 'DDL', estimateMinutes: 45, dueOffset: 5 }
+      ],
+      paper: [
+        { name: '整理文献综述', type: '论文', estimateMinutes: 120, dueOffset: 2 },
+        { name: '完成论文初稿', type: '论文', estimateMinutes: 240, dueOffset: 4 },
+        { name: '检查图表与引用', type: '论文', estimateMinutes: 90, dueOffset: 6 }
+      ]
+    };
+    return (templates[scenario] || []).map((task, index) => ({
+      id: 'demo-' + scenario + '-' + (index + 1),
+      name: task.name,
+      type: task.type,
+      dueDate: localDateOffset(task.dueOffset),
+      estimateMinutes: task.estimateMinutes,
+      progress: 0,
+      fixed: false,
+      event: false,
+      demo: true
+    }));
+  }
+
+  function migrateTasks(tasks) {
+    if (!Array.isArray(tasks)) return [];
+    return tasks.map((task) => {
+      const next = Object.assign({}, task);
+      if (next.demo && next.name === '数据结构考前复习') {
+        next.name = '整理数据结构重点';
+        next.type = '复习';
+        next.estimateMinutes = 90;
+      } else if (next.demo && next.name === '英语考试准备') {
+        next.name = '完成英语真题一套';
+        next.type = '练习';
+        next.estimateMinutes = 60;
+      }
+      if (next.fixed && ['日历', '考试', '课程'].includes(next.type)) {
+        next.event = true;
+      }
+      return next;
+    });
+  }
+
+  const defaultScenarios = () =>
+    SCENARIOS.map((scenario) => Object.assign({}, scenario, {
+      custom: false,
+      showOnHome: false
+    }));
   const app = document.getElementById('app');
   const sheetWrap = document.getElementById('sheetWrap');
   const sheet = document.getElementById('sheet');
@@ -2472,8 +3022,21 @@ textarea {
   const initial = {
     tab: 'home',
     screen: 'home',
-    checkIn: Object.assign({}, E.DEFAULT_CHECKIN),
+    checkIn: {
+      feeling: null,
+      energy: null,
+      minutes: null,
+      social: null,
+      customFeeling: ''
+    },
     health: defaultHealth(),
+    scenario: null,
+    scenarios: defaultScenarios(),
+    tasks: [],
+    boundaries: defaultBoundaries(),
+    planningMode: 'draft',
+    plan: null,
+    planLoading: false,
     correction: null,
     selectedId: null,
     skippedIds: [],
@@ -2497,8 +3060,8 @@ textarea {
       suggestions: true,
       saveHistory: true
     },
-    history: E.SEED_HISTORY.map((item) => Object.assign({}, item)),
-    aiMemory: DEFAULT_AI_MEMORY.map((item) => Object.assign({}, item)),
+    history: [],
+    aiMemory: defaultAiMemory(),
     chat: {
       messages: [],
       loading: false,
@@ -2541,6 +3104,15 @@ textarea {
         },
         feedback: defaultFeedback(),
         lastResult: null,
+        scenario: saved.scenario || null,
+        scenarios: Array.isArray(saved.scenarios) && saved.scenarios.length
+          ? saved.scenarios
+          : defaultScenarios(),
+        tasks: Array.isArray(saved.tasks) ? migrateTasks(saved.tasks) : [],
+        boundaries: Object.assign(defaultBoundaries(), saved.boundaries || {}),
+        planningMode: saved.planningMode || 'draft',
+        plan: saved.plan || null,
+        planLoading: false,
         timer: { total: 0, remaining: 0, running: false }
       });
     } catch (error) {
@@ -2554,6 +3126,12 @@ textarea {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         checkIn: state.checkIn,
         correction: state.correction,
+        scenario: state.scenario,
+        scenarios: state.scenarios,
+        tasks: state.tasks,
+        boundaries: state.boundaries,
+        planningMode: state.planningMode,
+        plan: state.plan,
         settings: state.settings,
         history: state.history,
         aiMemory: state.aiMemory,
@@ -2590,14 +3168,38 @@ textarea {
   }
 
   function currentCorrection() {
-    return state.settings.useHealth ? state.correction : 'sensor';
+    return state.settings.useHealth && state.health.hasData ? state.correction : 'sensor';
+  }
+
+  function checkInComplete() {
+    return Boolean(
+      state.checkIn.feeling &&
+      state.checkIn.energy != null &&
+      state.checkIn.minutes != null &&
+      state.checkIn.social
+    );
   }
 
   function stateInfo() {
+    if (!checkInComplete()) {
+      return {
+        incomplete: true,
+        title: '还没有足够信息',
+        summary: '完成下面的 20 秒签到后，小余才会分析此刻的状态。',
+        confidence: '待填写',
+        coverage: 0,
+        evidence: [],
+        correction: null,
+        dataNote: state.health.hasData
+          ? '健康数据已录入，但还需要你的主观签到。'
+          : '还没有健康数据，也不会先用假数据替你判断。'
+      };
+    }
     return E.evaluateState(state.checkIn, state.health, currentCorrection());
   }
 
   function suggestions() {
+    if (!checkInComplete()) return [];
     const activeMemory = (state.aiMemory || []).filter((item) => item.enabled);
     const avoidIds = activeMemory
       .filter((item) => item.type === 'avoid-activity')
@@ -2696,7 +3298,7 @@ textarea {
   }
 
   function aiHealthSummary() {
-    if (!state.settings.useHealth || currentCorrection() === 'sensor') return null;
+    if (!state.settings.useHealth || !state.health.hasData || currentCorrection() === 'sensor') return null;
     return {
       source: state.health.source,
       lastSync: state.health.lastSync,
@@ -2818,7 +3420,7 @@ textarea {
       <p>浏览器直接打开本地文件时不会发送模型请求。请通过本地服务启动，并在启动前配置 API 密钥。</p>
       <div class="learned-box">
         <strong>在 PowerShell 中设置</strong>
-        <span>$env:DEEPSEEK_API_KEY="你的本地密钥"<br>cd D:\\26软创赛\\prototype_huixue<br>node server.mjs</span>
+        <span>$env:DEEPSEEK_API_KEY="你的本地密钥"<br>cd &lt;项目目录&gt;\\prototype_huixue<br>node server.mjs</span>
       </div>
       <p>随后打开 http://127.0.0.1:4173 。也可使用 AI_API_BASE 和 AI_MODEL 接入其他 OpenAI 兼容服务。</p>
       <div class="button-stack">
@@ -2846,7 +3448,11 @@ textarea {
       checkIn: state.checkIn,
       healthSummary: aiHealthSummary(),
       recentExperienceSummary: recentExperienceSummary(),
-      memory: activeMemorySummary()
+      memory: activeMemorySummary(),
+      scenario: state.scenario,
+      tasks: state.tasks.slice(0, 20),
+      boundaries: state.boundaries,
+      planningMode: state.planningMode
     };
   }
 
@@ -2923,7 +3529,7 @@ textarea {
     } catch (error) {
       state.ai.status = 'error';
       state.chat.loading = false;
-      state.chat.error = '小余暂时无法连接模型。可以稍后重试，或回到“回血”页使用离线规则。';
+      state.chat.error = '小余暂时无法连接模型。可以稍后重试，或回到“今天”页使用离线规则。';
       state.chat.messages.push({
         role: 'assistant',
         content: '我暂时没连上模型服务。你的这条消息已经保留，可以检查 AI 连接后再继续。',
@@ -3007,11 +3613,24 @@ textarea {
     updateTabs();
     const badge = document.getElementById('dataBadge');
     if (badge) {
-      badge.textContent = state.health.isDemo ? '演示数据' : '我的数据';
-      badge.setAttribute('aria-label', state.health.isDemo ? '查看演示数据说明' : '查看和编辑我的健康数据');
+      badge.textContent = !state.health.hasData
+        ? '未录入'
+        : state.health.isDemo
+          ? '演示数据'
+          : '我的数据';
+      badge.setAttribute(
+        'aria-label',
+        !state.health.hasData
+          ? '录入健康数据'
+          : state.health.isDemo
+            ? '查看演示数据说明'
+            : '查看和编辑我的健康数据'
+      );
     }
 
-    if (state.tab === 'chat') {
+    if (state.tab === 'plan') {
+      app.innerHTML = renderPlan();
+    } else if (state.tab === 'chat') {
       app.innerHTML = renderChat();
     } else if (state.tab === 'map') {
       app.innerHTML = renderMap();
@@ -3029,7 +3648,10 @@ textarea {
       app.innerHTML = renderHome();
     }
 
-    app.scrollTop = state.tab === 'chat' ? app.scrollHeight : 0;
+    app.scrollTop =
+      state.tab === 'chat' || (state.tab === 'plan' && state.plan)
+        ? app.scrollHeight
+        : 0;
   }
 
   function updateTabs() {
@@ -3040,8 +3662,11 @@ textarea {
 
   function renderHome() {
     const info = stateInfo();
-    const correction = E.CORRECTIONS.find((item) => item.id === currentCorrection());
-    const sourceLabel = correction ? correction.label : '未纠正';
+    const complete = checkInComplete();
+    const correction =
+      complete && state.health.hasData
+        ? E.CORRECTIONS.find((item) => item.id === currentCorrection())
+        : null;
     const evidenceRows = info.evidence.map((item) => `
       <li class="fact">
         <span class="fact-key">${escapeHtml(item.label)}</span>
@@ -3054,6 +3679,19 @@ textarea {
     return `
       ${pageHeader(dateLabel(), '给此刻的你，留一点余力', '用几分钟，选一个现在做得到的小方法。不需要一次想清楚。')}
 
+      <div class="section-label">
+        <span>我的常见场景</span>
+        <button class="muted-link" type="button" data-action="manage-scenarios">管理</button>
+      </div>
+      <div class="home-scenarios" aria-label="首页常见场景">
+        ${state.scenarios.filter((scenario) => scenario.showOnHome).map((scenario) => `
+          <button type="button" class="home-scenario ${state.scenario === scenario.id ? 'active' : ''}" data-action="use-home-scenario" data-value="${escapeHtml(scenario.id)}">
+            <strong>${escapeHtml(scenario.label)}</strong>
+            <span>${escapeHtml(scenario.hint)}</span>
+          </button>
+        `).join('') || '<div class="home-scenario-empty">还没有放到首页的场景，点“管理”选择。</div>'}
+      </div>
+
       <section class="card ai-launch-card">
         <div class="ai-launch-copy">
           <span class="ai-avatar small" aria-hidden="true">AI</span>
@@ -3062,7 +3700,9 @@ textarea {
             <span>${escapeHtml(aiStatusLabel())} · 先理解状态，再解释三个恢复实验</span>
           </div>
         </div>
-        <button class="secondary-button" type="button" data-action="open-chat">打开 AI 向导</button>
+        <button class="secondary-button" type="button" data-action="open-chat" ${complete ? '' : 'disabled'}>
+          ${complete ? '打开 AI 向导' : '先完成签到'}
+        </button>
       </section>
 
       <div class="section-label"><span>快速签到</span><span>约 20 秒</span></div>
@@ -3126,23 +3766,40 @@ textarea {
       </div>
       <section class="card state-card">
         <div class="state-kicker">
-          <span class="status-pill ${info.confidence === '中等' ? 'warn' : ''}">${escapeHtml(info.confidence)}置信度</span>
-          <button class="muted-link" type="button" data-action="open-correction">这和我不太像</button>
+          <span class="status-pill ${info.confidence === '中等' || info.incomplete ? 'warn' : ''}">
+            ${info.incomplete ? '待填写' : escapeHtml(info.confidence) + '置信度'}
+          </span>
+          ${complete && state.health.hasData
+            ? '<button class="muted-link" type="button" data-action="open-correction">这和我不太像</button>'
+            : ''}
         </div>
         <h2>${escapeHtml(info.title)}</h2>
         <p>${escapeHtml(info.summary)}</p>
-        <div class="meta-row">
-          <span>${escapeHtml(info.source)}</span>
-          <span>${escapeHtml(feelingLabel(state.checkIn.feeling))}</span>
-          <span>${state.checkIn.minutes} 分钟内可完成</span>
-        </div>
+        ${!info.incomplete ? `
+          <div class="meta-row">
+            <span>${escapeHtml(info.source)}</span>
+            <span>${escapeHtml(feelingLabel(state.checkIn.feeling))}</span>
+            <span>${state.checkIn.minutes} 分钟内可完成</span>
+          </div>
+        ` : ''}
         ${correction ? `<div class="data-note">已按“${escapeHtml(correction.label)}”修正：${escapeHtml(correction.detail)}。</div>` : ''}
       </section>
 
-      <section class="card card-pad" style="margin-top: 10px">
-        <ul class="fact-list">${evidenceRows}</ul>
-        <div class="data-note">${escapeHtml(info.dataNote)} 数据仅用于给出恢复建议，不用于疾病诊断。</div>
-      </section>
+      ${!state.health.hasData
+        ? `<section class="card empty-data-card">
+            <h3>还没有健康数据</h3>
+            <p>不会先用一组演示数值替你判断。可以手动填写，也可以在 Android 版授权读取设备。</p>
+            <div class="task-tools">
+              <button class="secondary-button" type="button" data-action="edit-health-data">手动填写</button>
+              <button class="quiet-button" type="button" data-action="read-device">读取设备</button>
+            </div>
+          </section>`
+        : info.incomplete
+          ? '<div class="empty-data-card card">完成签到后，这里才会出现状态判断。不会预设你的状态。</div>'
+          : `<section class="card card-pad" style="margin-top: 10px">
+              <ul class="fact-list">${evidenceRows}</ul>
+              <div class="data-note">${escapeHtml(info.dataNote)} 数据仅用于给出恢复建议，不用于疾病诊断。</div>
+            </section>`}
 
       <div class="section-label"><span>AI 向导</span><span>${escapeHtml(aiStatusLabel())}</span></div>
       <section class="card ai-card" aria-label="AI 恢复向导">
@@ -3164,11 +3821,11 @@ textarea {
                 : '进入对话后，我会先听懂你的状态，也可以一次只问一个问题；信息足够后再给出三个实验。'}
         </div>
         <div class="button-stack">
-          <button class="primary-button" type="button" data-action="open-chat">
-            开始和小余对话
+          <button class="primary-button" type="button" data-action="open-chat" ${complete ? '' : 'disabled'}>
+            ${complete ? '开始和小余对话' : '先完成签到'}
           </button>
-          <button class="quiet-button" type="button" data-action="open-options">
-            先用离线规则看看
+          <button class="quiet-button" type="button" data-action="open-options" ${complete ? '' : 'disabled'}>
+            ${complete ? '先用离线规则看看' : '完成签到后可用'}
           </button>
         </div>
         <div class="data-note">AI 只负责理解、排序和解释，不能诊断疾病；推荐会经过时间、精力、社交与安全约束校验。</div>
@@ -3181,7 +3838,7 @@ textarea {
       </div>
 
       ${!state.settings.suggestions ? '<div class="note-box">你已经关闭了主动建议。仍可在“我的”中重新打开。</div>' : ''}
-      <p class="footer-note">回血实验室不是医疗器械，也不替代专业心理或医疗服务。</p>
+      <p class="footer-note">小有余力不是医疗器械，也不替代专业心理或医疗服务。</p>
     `;
   }
 
@@ -3274,6 +3931,246 @@ textarea {
         <button class="primary-button" type="button" data-action="send-chat" ${state.chat.loading ? 'disabled' : ''}>发送</button>
       </div>
       <p class="footer-note">小余不是医生。出现明显不适或持续心理困扰时，请停止实验并寻求专业帮助。</p>
+    `;
+  }
+
+  function daysUntil(dateString) {
+    const due = new Date(String(dateString) + 'T23:59:59');
+    const now = new Date();
+    return Math.ceil((due.getTime() - now.getTime()) / 86400000);
+  }
+
+  function dueLabel(dateString) {
+    const days = daysUntil(dateString);
+    if (days < 0) return '已过期 ' + Math.abs(days) + ' 天';
+    if (days === 0) return '今天截止';
+    if (days === 1) return '明天截止';
+    if (days <= 7) return days + ' 天后截止';
+    return String(dateString).slice(5).replace('-', '/');
+  }
+
+  function dateBadge(dateString) {
+    const date = new Date(String(dateString) + 'T12:00:00');
+    if (Number.isNaN(date.getTime())) return { month: '', day: '', relative: '日期未知' };
+    return {
+      month: date.getMonth() + 1 + '月',
+      day: String(date.getDate()),
+      relative: dueLabel(dateString)
+    };
+  }
+
+  function isEventTask(task) {
+    return task.event === true || (task.fixed && ['日历', '考试', '课程', '日程'].includes(task.type));
+  }
+
+  function taskRemaining(task) {
+    return Math.max(
+      0,
+      Math.round(Number(task.estimateMinutes || 0) * (1 - Number(task.progress || 0) / 100))
+    );
+  }
+
+  function capacitySummary() {
+    const tasks = Array.isArray(state.tasks) ? state.tasks : [];
+    const estimatedMinutes = tasks
+      .filter((task) => Number(task.progress) < 100)
+      .reduce((sum, task) => sum + taskRemaining(task), 0);
+    const configured =
+      Boolean(state.boundaries.startTime) &&
+      Boolean(state.boundaries.bedtime) &&
+      Number.isFinite(Number(state.boundaries.weeklyAvailableMinutes));
+    const weeklyAvailableMinutes = configured
+      ? Math.max(0, Number(state.boundaries.weeklyAvailableMinutes) || 0)
+      : null;
+    let verdict = 'unconfigured';
+    if (configured) {
+      verdict = 'enough';
+      if (estimatedMinutes > weeklyAvailableMinutes) verdict = 'overloaded';
+      else if (estimatedMinutes > weeklyAvailableMinutes * 0.85) verdict = 'tight';
+    }
+    return {
+      configured,
+      estimatedMinutes,
+      weeklyAvailableMinutes,
+      remainingMinutes: configured ? weeklyAvailableMinutes - estimatedMinutes : null,
+      verdict
+    };
+  }
+
+  function scenarioMeta(id) {
+    return state.scenarios.find((scenario) => scenario.id === id) || null;
+  }
+
+  function renderPlan() {
+    const capacity = capacitySummary();
+    const verdictText = {
+      enough: '有缓冲',
+      tight: '偏紧',
+      overloaded: '超出可用时间',
+      unconfigured: '未设置'
+    }[capacity.verdict];
+    const verdictClass = capacity.verdict === 'enough' ? '' : 'warn';
+    const tasks = (state.tasks || []).slice().sort((a, b) =>
+      String(a.dueDate).localeCompare(String(b.dueDate))
+    );
+    const visibleScenarios = state.scenarios.filter((scenario) => scenario.showOnHome);
+    const currentScenario = scenarioMeta(state.scenario);
+    const activePlan = state.plan;
+    return `
+      ${pageHeader('任务与余力', '先排重要的事，再给余力留位置', '把正在忙的事放进来，看看时间够不够，也给休息留个位置。')}
+
+      <div class="section-label"><span>我的场景</span><span>这里只显示已放首页的场景</span></div>
+      <section class="card scenario-manager-card">
+        <div class="scenario-grid">
+          ${visibleScenarios.map((scenario) => `
+            <div class="scenario-option ${state.scenario === scenario.id ? 'active' : ''}">
+              <button class="scenario-select" type="button" data-action="set-scenario" data-value="${escapeHtml(scenario.id)}" aria-pressed="${state.scenario === scenario.id}">
+                <strong>${escapeHtml(scenario.label)}</strong>
+                <span>${escapeHtml(scenario.hint)}</span>
+              </button>
+              <button class="scenario-pin" type="button" data-action="toggle-home-scenario" data-value="${escapeHtml(scenario.id)}" aria-pressed="${scenario.showOnHome}">
+                移出首页
+              </button>
+            </div>
+          `).join('') || '<div class="home-scenario-empty">还没有放到首页的场景。可以在“管理全部场景”中添加或放回首页。</div>'}
+        </div>
+        <div class="scenario-manager-actions">
+          <button class="quiet-button small" type="button" data-action="open-scenario-editor">＋ 添加我的常见场景</button>
+          <button class="quiet-button small" type="button" data-action="manage-scenarios">管理全部场景</button>
+        </div>
+      </section>
+
+      <div class="section-label"><span>任务与截止时间</span><span>与当前场景一起设置</span></div>
+      <div class="task-tools">
+        <button class="secondary-button" type="button" data-action="open-task-editor">添加任务</button>
+        ${currentScenario && !currentScenario.custom
+          ? '<button class="quiet-button" type="button" data-action="load-example-tasks">载入场景示例</button>'
+          : '<button class="quiet-button" type="button" data-action="open-scenario-editor">添加新场景</button>'}
+        <label class="quiet-button import-button">
+          导入 ICS
+          <input id="icsInput" type="file" accept=".ics,text/calendar">
+        </label>
+      </div>
+
+      ${tasks.length ? tasks.map((task) => {
+        const badge = dateBadge(task.dueDate);
+        if (isEventTask(task)) {
+          return `
+            <article class="card event-card">
+              <div class="event-date">
+                <span>${escapeHtml(badge.month)}</span>
+                <strong>${escapeHtml(badge.day)}</strong>
+              </div>
+              <div class="event-copy">
+                <span class="event-label">${escapeHtml(task.type || '固定日程')}</span>
+                <h3>${escapeHtml(task.name)}</h3>
+                <p>${escapeHtml(badge.relative)} · 固定日期</p>
+              </div>
+              <button class="text-button" type="button" data-action="remove-task" data-value="${escapeHtml(task.id)}">移除</button>
+            </article>
+          `;
+        }
+        const progress = Math.max(0, Math.min(100, Number(task.progress) || 0));
+        return `
+          <article class="card task-card ${progress >= 100 ? 'completed' : ''}">
+            <div class="task-top">
+              <div class="task-main">
+                <span class="task-type">${escapeHtml(task.type || '任务')}</span>
+                <h3>${escapeHtml(task.name)}</h3>
+                <p>${escapeHtml(badge.relative)} · 预计还需 ${taskRemaining(task)} 分钟</p>
+              </div>
+              <div class="task-percent"><strong>${progress}%</strong><span>${progress >= 100 ? '已完成' : progress === 0 ? '未开始' : '进行中'}</span></div>
+            </div>
+            <div class="task-progress"><span style="width:${progress}%"></span></div>
+            <div class="task-actions">
+              ${progress < 100 ? `<button class="quiet-button small" type="button" data-action="complete-task" data-value="${escapeHtml(task.id)}">完成</button>` : ''}
+              <button class="quiet-button small" type="button" data-action="remove-task" data-value="${escapeHtml(task.id)}">移除</button>
+            </div>
+          </article>
+        `;
+      }).join('') : '<div class="card card-pad task-empty">还没有任务。可以手动添加，也可以导入 ICS。</div>'}
+
+      <div class="section-label"><span>时间够不够</span><span>根据你填写的估算</span></div>
+      <section class="card capacity-card">
+        <div class="capacity-head">
+          <span class="status-pill ${verdictClass}">${escapeHtml(verdictText)}</span>
+          <button class="muted-link" type="button" data-action="edit-boundaries">调整余力底线</button>
+        </div>
+        <div class="capacity-numbers">
+          <div><strong>${capacity.estimatedMinutes}</strong><span>预计还需要</span></div>
+          <div><strong>${capacity.configured ? capacity.weeklyAvailableMinutes : '—'}</strong><span>本周可用</span></div>
+          <div><strong>${capacity.configured ? Math.abs(capacity.remainingMinutes) : '—'}</strong><span>${capacity.configured ? (capacity.remainingMinutes >= 0 ? '时间缓冲' : '超出时间') : '等待设置'}</span></div>
+        </div>
+        <p>${!capacity.configured
+          ? '还没有设置余力底线。设置后，小余才会判断任务和可用时间是否匹配，也才会生成安排。'
+          : capacity.verdict === 'overloaded'
+          ? '按现在的估算，任务比可用时间多 ' + Math.abs(capacity.remainingMinutes) + ' 分钟。可以先缩小范围、调整优先级，或者把一部分事交给队友。'
+          : '按现在的估算，时间还有 ' + capacity.remainingMinutes + ' 分钟缓冲。任务时长可以随时改，怎么安排由你决定。'}</p>
+        ${capacity.configured ? `<div class="meta-row">
+          <span>${escapeHtml(state.boundaries.startTime)} 后可安排</span>
+          <span>${escapeHtml(state.boundaries.bedtime)} 后不自动安排</span>
+          <span>专注上限 ${state.boundaries.maxFocusMinutes} 分钟</span>
+          <span>恢复 ${state.boundaries.restMinutes} 分钟</span>
+        </div>` : ''}
+      </section>
+
+      <div class="section-label"><span>AI 是否参与规划</span><span>由你选择</span></div>
+      <section class="card card-pad">
+        <div class="chip-row">
+          ${[
+            ['off', '不规划'],
+            ['suggest', '只给建议'],
+            ['draft', '生成草案']
+          ].map(([value, label]) => `
+            <button class="chip" type="button" data-action="set-planning-mode" data-value="${value}" aria-pressed="${state.planningMode === value}">
+              ${label}
+            </button>
+          `).join('')}
+        </div>
+        <div class="button-stack">
+          <button class="primary-button" type="button" data-action="generate-plan" ${state.planningMode === 'off' || state.planLoading ? 'disabled' : ''}>
+            ${state.planningMode === 'off'
+              ? '已关闭 AI 规划'
+              : state.planLoading
+                ? '小余正在检查任务与时间……'
+                : state.planningMode === 'suggest'
+                  ? '让小余检查计划是否过满'
+                  : '让小余生成安排草案'}
+          </button>
+        </div>
+        <div class="data-note">草案不会自动写入日历，也不会突破你设置的睡眠边界和恢复底线。</div>
+      </section>
+
+      ${activePlan ? `
+        <div class="section-label"><span>小余的${state.planningMode === 'suggest' ? '容量建议' : '安排草案'}</span><span>可确认、可修改</span></div>
+        <section class="card plan-result-card">
+          <div class="state-kicker">
+            <span class="status-pill">${escapeHtml(verdictText)}</span>
+            <span class="text-small">${escapeHtml(activePlan.meta?.mode === 'mock' ? '接口演示' : 'AI生成')}</span>
+          </div>
+          <h3>${escapeHtml(activePlan.summary)}</h3>
+          <p>${escapeHtml(activePlan.planningNote)}</p>
+          ${activePlan.blocks.length ? `
+            <div class="plan-blocks">
+              ${activePlan.blocks.map((block) => `
+                <div class="plan-block ${escapeHtml(block.kind)}">
+                  <span>${escapeHtml(block.startTime)}–${escapeHtml(block.endTime)}</span>
+                  <div>
+                    <strong>${escapeHtml(block.title)}</strong>
+                    <p>${escapeHtml(block.reason)}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : '<div class="note-box">本次只检查容量，没有生成具体日程。</div>'}
+          <div class="learned-box">
+            <strong>完成后继续确认</strong>
+            <span>${escapeHtml(activePlan.followUpQuestion)}</span>
+          </div>
+          <div class="data-note">${escapeHtml(activePlan.safetyNote)}</div>
+        </section>
+      ` : ''}
+      <p class="footer-note">不合适就随时改。任务可以少排一点，休息也算计划的一部分。</p>
     `;
   }
 
@@ -3483,7 +4380,7 @@ textarea {
           <textarea id="feedbackNote" placeholder="例如：不想说话 / 下次想长一点 / 比想象中容易">${escapeHtml(state.feedback.note)}</textarea>
         </div>
         <div class="button-stack">
-          <button class="primary-button" type="button" data-action="submit-feedback">记入我的回血图谱</button>
+          <button class="primary-button" type="button" data-action="submit-feedback">记入我的余力画像</button>
           <button class="quiet-button" type="button" data-action="back-home">先不记录</button>
         </div>
       </section>
@@ -3524,7 +4421,7 @@ textarea {
           </div>
         ` : ''}
         <div class="button-stack">
-          <button class="primary-button" type="button" data-action="view-map">看看我的回血足迹</button>
+          <button class="primary-button" type="button" data-action="view-map">看看我的余力足迹</button>
           <button class="quiet-button" type="button" data-action="back-home">回到今天</button>
         </div>
       </section>
@@ -3536,7 +4433,7 @@ textarea {
     const recent = state.history.slice().reverse().slice(0, 8);
     const topCategory = profile.topCategory;
     return `
-      ${pageHeader('你的真实体验', '回血足迹', '这里记录的不是“健康分数”，而是你在不同状态下试过什么、是否愿意再来。')}
+      ${pageHeader('你的真实体验', '余力足迹', '这里记录的不是“健康分数”，而是你在不同状态下试过什么、是否愿意再来。')}
 
       <div class="compact-summary">
         <div><strong>${profile.total}</strong><span>次实验</span></div>
@@ -3618,10 +4515,10 @@ textarea {
       <div class="section-label"><span>数据来源</span><span>全部可关闭</span></div>
       <section class="card card-pad data-table">
         <div class="data-row"><span>当前数据集</span><strong>${escapeHtml(state.health.source)}</strong></div>
-        <div class="data-row"><span>最后更新</span><strong>${escapeHtml(state.health.lastSync)}</strong></div>
-        <div class="data-row"><span>睡眠 / 静息心率</span><strong>${state.health.sleepHours} 小时 / ${state.health.restingHr} 次/分</strong></div>
-        <div class="data-row"><span>步数 / 活动量</span><strong>近7日 ${Math.round(state.health.steps7d)} 步/日</strong></div>
-        <div class="data-row"><span>主观状态</span><strong>本次 20 秒签到</strong></div>
+        <div class="data-row"><span>最后更新</span><strong>${escapeHtml(state.health.lastSync || '尚未录入')}</strong></div>
+        <div class="data-row"><span>睡眠 / 静息心率</span><strong>${state.health.hasData ? `${state.health.sleepHours} 小时 / ${state.health.restingHr} 次/分` : '未录入'}</strong></div>
+        <div class="data-row"><span>步数 / 活动量</span><strong>${state.health.hasData ? `近7日 ${Math.round(state.health.steps7d)} 步/日` : '未录入'}</strong></div>
+        <div class="data-row"><span>主观状态</span><strong>${checkInComplete() ? '已完成签到' : '未填写'}</strong></div>
         <div class="data-row"><span>数据覆盖</span><strong>${Math.round(state.health.coverage * 100)}%${state.health.missingWindow ? ' · 有缺失时段' : ''}</strong></div>
         <div class="button-stack">
           <button class="primary-button" type="button" data-action="edit-health-data">手动填写我的健康数据</button>
@@ -3745,26 +4642,40 @@ textarea {
   }
 
   function openDataInfoSheet() {
-    const sourceText = state.health.isDemo
+    const hasData = state.health.hasData;
+    const sourceText = !hasData
+      ? '现在还没有健康数据。应用不会先放一组演示数值替你做判断。'
+      : state.health.isDemo
       ? '当前页面使用七天演示穿戴数据，用于展示缺失信息、不确定性和推荐流程；不代表真实用户。'
       : '当前状态来自你刚刚手动录入或设备桥接的数据。';
     sheet.innerHTML = `
-      <h2>${state.health.isDemo ? '当前是演示数据' : '当前是我的数据'}</h2>
+      <h2>${!hasData ? '还没有健康数据' : state.health.isDemo ? '当前是演示数据' : '当前是我的数据'}</h2>
       <p>${sourceText}</p>
-      <div class="data-table">
+      ${hasData ? `<div class="data-table">
         <div class="data-row"><span>数据来源</span><strong>${escapeHtml(state.health.source)}</strong></div>
         <div class="data-row"><span>最后更新</span><strong>${escapeHtml(state.health.lastSync)}</strong></div>
         <div class="data-row"><span>数据覆盖</span><strong>${Math.round(state.health.coverage * 100)}%</strong></div>
-      </div>
+      </div>` : ''}
       <div class="button-stack">
-        <button class="primary-button" type="button" data-action="edit-health-data">手动编辑健康数据</button>
+        <button class="primary-button" type="button" data-action="edit-health-data">${hasData ? '编辑健康数据' : '手动填写健康数据'}</button>
         <button class="secondary-button" type="button" data-action="read-device">读取智能穿戴设备</button>
+        ${!hasData ? '<button class="quiet-button" type="button" data-action="load-demo-health">载入演示数据（仅用于体验）</button>' : ''}
         <button class="quiet-button" type="button" data-action="close-sheet">关闭</button>
       </div>
       <p class="footer-note" style="text-align:left">Android 正式版将通过 Health Connect、OPPO健康服务或厂商授权接口读取设备数据；网页原型不能直接访问手机健康权限。</p>
     `;
     sheetWrap.hidden = false;
     sheet.querySelector('button')?.focus();
+  }
+
+  function loadDemoHealthData() {
+    Object.assign(state.health, demoHealth());
+    state.correction = null;
+    clearAiPlan();
+    persist();
+    closeSheet(false);
+    render();
+    toast('已载入演示数据，未代表真实用户');
   }
 
   function openHealthEditor() {
@@ -3827,7 +4738,8 @@ textarea {
     Object.assign(state.health, next, {
       source: '手动录入数据',
       lastSync: '刚刚手动更新',
-      isDemo: false
+      isDemo: false,
+      hasData: true
     });
     state.correction = null;
     clearAiPlan();
@@ -3867,7 +4779,8 @@ textarea {
         missingWindow: String(data.missingWindow || ''),
         source: String(data.source || '智能穿戴设备'),
         lastSync: String(data.lastSync || '刚刚'),
-        isDemo: false
+        isDemo: false,
+        hasData: true
       });
       clearAiPlan();
       persist();
@@ -3876,6 +4789,464 @@ textarea {
       toast('已读取设备数据');
     } catch (error) {
       toast('设备授权失败，可改用手动填写');
+    }
+  }
+
+  function setScenario(scenarioId) {
+    if (!state.scenarios.some((scenario) => scenario.id === scenarioId)) return;
+    state.scenario = scenarioId;
+    state.plan = null;
+    persist();
+    render();
+    toast('已切换到' + scenarioMeta(scenarioId).label);
+  }
+
+  function useHomeScenario(scenarioId) {
+    if (!state.scenarios.some((scenario) => scenario.id === scenarioId)) return;
+    state.scenario = scenarioId;
+    state.plan = null;
+    state.tab = 'plan';
+    state.screen = 'home';
+    persist();
+    render();
+  }
+
+  function toggleHomeScenario(scenarioId, enabled, keepSheetOpen) {
+    const scenario = state.scenarios.find((item) => item.id === scenarioId);
+    if (!scenario) return;
+    scenario.showOnHome = enabled == null ? !scenario.showOnHome : Boolean(enabled);
+    if (!scenario.showOnHome && state.scenario === scenarioId) {
+      const fallback =
+        state.scenarios.find((item) => item.id !== scenarioId && item.showOnHome) ||
+        state.scenarios.find((item) => item.id !== scenarioId);
+      if (fallback) state.scenario = fallback.id;
+    }
+    persist();
+    if (keepSheetOpen) {
+      toast(scenario.showOnHome ? '已放到首页' : '已从首页移除');
+      return;
+    }
+    render();
+    toast(scenario.showOnHome ? '已放到首页' : '已从首页移除');
+  }
+
+  function openScenarioEditor() {
+    sheet.innerHTML = `
+      <h2>添加我的常见场景</h2>
+      <p>比如“社团活动”“实习”“开题汇报”，只写你平时真的会遇到的。</p>
+      <label class="health-field full">
+        <span>场景名称</span>
+        <input id="scenarioName" type="text" maxlength="16" placeholder="例如：开题汇报">
+      </label>
+      <label class="health-field full" style="margin-top:10px">
+        <span>一句说明（可选）</span>
+        <input id="scenarioHint" type="text" maxlength="30" placeholder="例如：查资料、做汇报、听反馈">
+      </label>
+      <label class="form-check" style="margin-top:12px">
+        <input id="scenarioShowOnHome" type="checkbox" checked>
+        <span>显示在 App 首页</span>
+      </label>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="save-scenario">保存场景</button>
+        <button class="quiet-button" type="button" data-action="close-sheet">取消</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    window.setTimeout(() => document.getElementById('scenarioName')?.focus(), 80);
+  }
+
+  function saveScenario() {
+    const label = String(document.getElementById('scenarioName')?.value || '').trim().slice(0, 16);
+    const hint = String(document.getElementById('scenarioHint')?.value || '').trim().slice(0, 30) || '我的常用场景';
+    const showOnHome = Boolean(document.getElementById('scenarioShowOnHome')?.checked);
+    if (label.length < 2) {
+      toast('场景名称至少写两个字');
+      return;
+    }
+    if (state.scenarios.some((scenario) => scenario.label === label)) {
+      toast('已经有同名场景了');
+      return;
+    }
+    const scenario = {
+      id: 'custom-' + Date.now(),
+      label,
+      hint,
+      custom: true,
+      showOnHome
+    };
+    state.scenarios.push(scenario);
+    state.scenario = scenario.showOnHome
+      ? scenario.id
+      : state.scenarios.find((item) => item.showOnHome)?.id || scenario.id;
+    state.plan = null;
+    persist();
+    closeSheet(false);
+    render();
+    toast('我的场景已添加');
+  }
+
+  function openScenarioManager() {
+    sheet.innerHTML = `
+      <h2>管理首页常见场景</h2>
+      <p>打开“首页”开关的场景，会直接显示在小有余力首页。</p>
+      <div class="scenario-manage-list">
+        ${state.scenarios.map((scenario) => `
+          <div class="setting-row">
+            <div class="setting-copy">
+              <strong>${escapeHtml(scenario.label)}</strong>
+              <span>${escapeHtml(scenario.hint)}</span>
+            </div>
+            <div class="scenario-row-actions">
+              <label class="switch">
+                <input type="checkbox" data-scenario-pin="${escapeHtml(scenario.id)}" ${scenario.showOnHome ? 'checked' : ''} aria-label="首页显示${escapeHtml(scenario.label)}">
+                <span></span>
+              </label>
+              ${scenario.custom ? `<button class="text-button" type="button" data-action="remove-scenario" data-value="${escapeHtml(scenario.id)}">删除</button>` : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="open-scenario-editor">＋ 添加新场景</button>
+        <button class="quiet-button" type="button" data-action="close-scenario-manager">完成</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    sheet.querySelector('button')?.focus();
+  }
+
+  function removeScenario(scenarioId) {
+    const scenario = state.scenarios.find((item) => item.id === scenarioId);
+    if (!scenario || !scenario.custom) return;
+    if (!window.confirm('删除自定义场景“' + scenario.label + '”吗？')) return;
+    state.scenarios = state.scenarios.filter((item) => item.id !== scenarioId);
+    if (state.scenario === scenarioId) {
+      state.scenario = state.scenarios[0]?.id || 'exam';
+    }
+    state.plan = null;
+    persist();
+    closeSheet(false);
+    render();
+    toast('场景已删除');
+  }
+
+  function loadExampleTasks() {
+    const current = scenarioMeta(state.scenario);
+    if (!current) {
+      toast('先把一个场景放到首页并选中');
+      return;
+    }
+    if (current.custom) {
+      toast('自定义场景没有内置示例，直接添加你的任务吧');
+      return;
+    }
+    if (state.tasks.some((task) => !task.demo)) {
+      if (!window.confirm('这会替换你手动添加的任务，继续吗？')) return;
+    }
+    state.tasks = exampleTasksFor(state.scenario);
+    state.plan = null;
+    persist();
+    render();
+    toast('已载入' + scenarioMeta(state.scenario).label + '示例');
+  }
+
+  function openTaskEditor() {
+    sheet.innerHTML = `
+      <h2>添加任务或截止时间</h2>
+      <p>预计耗时是粗略估计，不需要很准确。它只用于检查计划是否过满。</p>
+      <label class="health-field full">
+        <span>任务名称</span>
+        <input id="taskName" type="text" maxlength="80" placeholder="例如：论文方法部分">
+      </label>
+      <div class="health-grid">
+        <label class="health-field">
+          <span>类型</span>
+          <select id="taskType">
+            <option>复习</option><option>练习</option><option>论文</option>
+            <option>比赛</option><option>DDL</option><option>课程</option>
+            <option>考试</option><option>其他</option>
+          </select>
+        </label>
+        <label class="health-field">
+          <span>截止日期</span>
+          <input id="taskDue" type="date" value="${localDateOffset(1)}">
+        </label>
+        <label class="health-field">
+          <span>预计总时长（分钟）</span>
+          <input id="taskEstimate" type="number" min="5" max="1440" step="5" value="60">
+        </label>
+        <label class="health-field">
+          <span>当前完成度（%）</span>
+          <input id="taskProgress" type="number" min="0" max="100" step="5" value="0">
+        </label>
+      </div>
+      <label class="form-check">
+        <input id="taskEvent" type="checkbox">
+        <span>这是固定日程或考试日期，只显示日期，不需要标记完成</span>
+      </label>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="save-task">保存任务</button>
+        <button class="quiet-button" type="button" data-action="close-sheet">取消</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    window.setTimeout(() => document.getElementById('taskName')?.focus(), 80);
+  }
+
+  function saveTask() {
+    const name = String(document.getElementById('taskName')?.value || '').trim().slice(0, 80);
+    const type = String(document.getElementById('taskType')?.value || '其他');
+    const dueDate = String(document.getElementById('taskDue')?.value || '');
+    const estimateMinutes = Number(document.getElementById('taskEstimate')?.value);
+    const progress = Number(document.getElementById('taskProgress')?.value);
+    const event = Boolean(document.getElementById('taskEvent')?.checked);
+    if (name.length < 2) {
+      toast('请写清楚任务名称');
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+      toast('请选择截止日期');
+      return;
+    }
+    if (!Number.isFinite(estimateMinutes) || estimateMinutes < 5 || estimateMinutes > 1440) {
+      toast('预计时长应在 5—1440 分钟之间');
+      return;
+    }
+    if (!Number.isFinite(progress) || progress < 0 || progress > 100) {
+      toast('完成度应在 0—100% 之间');
+      return;
+    }
+    state.tasks.push({
+      id: 'task-' + Date.now(),
+      name,
+      type: event && type === '其他' ? '日程' : type,
+      dueDate,
+      estimateMinutes: event ? 0 : Math.round(estimateMinutes),
+      progress: event ? 0 : Math.round(progress),
+      fixed: event,
+      event,
+      demo: false
+    });
+    state.tasks.sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+    state.plan = null;
+    persist();
+    closeSheet(false);
+    render();
+    toast('任务已加入时间轴');
+  }
+
+  function completeTask(taskId) {
+    const task = state.tasks.find((item) => item.id === taskId);
+    if (!task) return;
+    task.progress = 100;
+    state.plan = null;
+    persist();
+    render();
+    toast('任务已标记完成');
+  }
+
+  function removeTask(taskId) {
+    const task = state.tasks.find((item) => item.id === taskId);
+    if (!task) return;
+    if (!window.confirm('移除任务“' + task.name + '”吗？')) return;
+    state.tasks = state.tasks.filter((item) => item.id !== taskId);
+    state.plan = null;
+    persist();
+    render();
+    toast('任务已移除');
+  }
+
+  function openBoundaryEditor() {
+    const b = state.boundaries;
+    sheet.innerHTML = `
+      <h2>设置余力底线</h2>
+      <p>这些是 AI 规划时不能默认突破的边界。你可以随时修改，但改动前请考虑真实精力。</p>
+      <div class="health-grid">
+        <label class="health-field"><span>开始安排时间</span><input id="boundaryStart" type="time" value="${escapeHtml(b.startTime || '')}"></label>
+        <label class="health-field"><span>不再自动安排</span><input id="boundaryBed" type="time" value="${escapeHtml(b.bedtime || '')}"></label>
+        <label class="health-field"><span>今天可安排（分钟）</span><input id="boundaryToday" type="number" min="15" max="1440" step="15" value="${b.availableTodayMinutes ?? ''}" placeholder="例如 120"></label>
+        <label class="health-field"><span>本周可用（分钟）</span><input id="boundaryWeek" type="number" min="0" max="10080" step="30" value="${b.weeklyAvailableMinutes ?? ''}" placeholder="例如 600"></label>
+        <label class="health-field"><span>连续专注上限</span><input id="boundaryFocus" type="number" min="10" max="180" step="5" value="${b.maxFocusMinutes ?? ''}" placeholder="例如 45"></label>
+        <label class="health-field"><span>恢复间隔（分钟）</span><input id="boundaryRest" type="number" min="0" max="60" step="5" value="${b.restMinutes ?? ''}" placeholder="例如 10"></label>
+      </div>
+      <div class="button-stack">
+        <button class="primary-button" type="button" data-action="save-boundaries">保存我的边界</button>
+        <button class="quiet-button" type="button" data-action="close-sheet">取消</button>
+      </div>
+    `;
+    sheetWrap.hidden = false;
+    sheet.querySelector('input,button')?.focus();
+  }
+
+  function saveBoundaries() {
+    const get = (id) => document.getElementById(id)?.value;
+    const next = {
+      startTime: String(get('boundaryStart') || ''),
+      bedtime: String(get('boundaryBed') || ''),
+      availableTodayMinutes: Number(get('boundaryToday')),
+      weeklyAvailableMinutes: Number(get('boundaryWeek')),
+      maxFocusMinutes: Number(get('boundaryFocus')),
+      restMinutes: Number(get('boundaryRest'))
+    };
+    const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+    const start = Number(next.startTime.slice(0, 2)) * 60 + Number(next.startTime.slice(3));
+    const bed = Number(next.bedtime.slice(0, 2)) * 60 + Number(next.bedtime.slice(3));
+    const valid =
+      timePattern.test(next.startTime) && timePattern.test(next.bedtime) && start < bed &&
+      next.availableTodayMinutes >= 15 && next.availableTodayMinutes <= 1440 &&
+      next.weeklyAvailableMinutes >= 0 && next.weeklyAvailableMinutes <= 10080 &&
+      next.maxFocusMinutes >= 10 && next.maxFocusMinutes <= 180 &&
+      next.restMinutes >= 0 && next.restMinutes <= 60;
+    if (!valid) {
+      toast('边界数值不合理，请检查时间和分钟数');
+      return;
+    }
+    state.boundaries = next;
+    state.plan = null;
+    persist();
+    closeSheet(false);
+    render();
+    toast('余力底线已更新');
+  }
+
+  function setPlanningMode(mode) {
+    if (!['off', 'suggest', 'draft'].includes(mode)) return;
+    state.planningMode = mode;
+    if (mode === 'off') state.plan = null;
+    persist();
+    render();
+  }
+
+  function parseIcsDate(raw) {
+    const value = String(raw || '').trim().replace(/^.*:/, '');
+    const digits = value.replace(/[^0-9]/g, '');
+    if (digits.length < 8) return null;
+    return digits.slice(0, 4) + '-' + digits.slice(4, 6) + '-' + digits.slice(6, 8);
+  }
+
+  function parseIcsContent(content) {
+    const lines = String(content || '')
+      .replace(/\r?\n[ \t]/g, '')
+      .split(/\r?\n/);
+    const events = [];
+    let active = null;
+    lines.forEach((line) => {
+      if (line === 'BEGIN:VEVENT') {
+        active = {};
+      } else if (line === 'END:VEVENT') {
+        if (active?.summary && active?.dueDate) events.push(active);
+        active = null;
+      } else if (active) {
+        if (line.startsWith('SUMMARY')) active.summary = line.replace(/^.*:/, '').trim().slice(0, 80);
+        if (line.startsWith('DTSTART')) active.dueDate = parseIcsDate(line);
+      }
+    });
+    return events.slice(0, 20).map((event, index) => ({
+      id: 'ics-' + Date.now() + '-' + index,
+      name: event.summary,
+      type: '日历',
+      dueDate: event.dueDate,
+      estimateMinutes: 0,
+      progress: 0,
+      fixed: true,
+      event: true,
+      demo: false,
+      source: 'ICS'
+    }));
+  }
+
+  async function importIcsFile(file) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const imported = parseIcsContent(text);
+      if (!imported.length) {
+        toast('没有在 ICS 中找到带日期和标题的事件');
+        return;
+      }
+      const existingKeys = new Set(state.tasks.map((task) => task.name + '|' + task.dueDate));
+      const fresh = imported.filter((task) => !existingKeys.has(task.name + '|' + task.dueDate));
+      state.tasks = state.tasks.concat(fresh);
+      state.tasks.sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate)));
+      state.plan = null;
+      persist();
+      render();
+      toast('已导入 ' + fresh.length + ' 个日历事项');
+    } catch (error) {
+      toast('ICS 读取失败，请检查文件格式');
+    }
+  }
+
+  async function generatePlan() {
+    if (state.planningMode === 'off') return;
+    if (!state.tasks.length) {
+      toast('先添加至少一个任务');
+      return;
+    }
+    if (!capacitySummary().configured) {
+      toast('先设置你的余力底线');
+      openBoundaryEditor();
+      return;
+    }
+    if (location.protocol === 'file:') {
+      openAiSetupSheet();
+      return;
+    }
+
+    state.planLoading = true;
+    persist();
+    render();
+    try {
+      const response = await fetch('/api/ai/plan', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          scenario: state.scenario,
+          planningMode: state.planningMode,
+          tasks: state.tasks.slice(0, 20),
+          boundaries: state.boundaries,
+          checkIn: state.checkIn,
+          healthSummary: aiHealthSummary(),
+          recentExperienceSummary: recentExperienceSummary(),
+          memory: activeMemorySummary(),
+          recoveryCandidates: suggestions().map((item) => ({
+            id: item.activity.id,
+            name: item.activity.name,
+            minutes: item.activity.minutes,
+            energy: item.activity.energy,
+            social: item.activity.social
+          }))
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.plan) {
+        throw new Error(data.message || data.error || 'PLAN_REQUEST_FAILED');
+      }
+      state.ai.status = 'ready';
+      state.ai.mode = data.meta?.mode || 'live';
+      state.ai.provider = data.meta?.provider || state.ai.provider;
+      state.ai.model = data.meta?.model || state.ai.model;
+      state.plan = Object.assign({}, data.plan, {
+        meta: data.meta || {},
+        generatedAt: new Date().toISOString()
+      });
+      state.planLoading = false;
+      state.interactionLog.push({
+        at: new Date().toISOString(),
+        type: 'ai_plan',
+        scenario: state.scenario,
+        planningMode: state.planningMode,
+        blockCount: data.plan.blocks.length
+      });
+      persist();
+      render();
+    } catch (error) {
+      state.planLoading = false;
+      state.plan = null;
+      state.ai.status = 'error';
+      persist();
+      render();
+      toast('计划服务暂不可用，任务和边界已保留');
     }
   }
 
@@ -4100,7 +5471,20 @@ textarea {
     state.history = [];
     state.aiMemory = [];
     state.health = defaultHealth();
-    state.checkIn = Object.assign({}, E.DEFAULT_CHECKIN);
+    state.checkIn = {
+      feeling: null,
+      energy: null,
+      minutes: null,
+      social: null,
+      customFeeling: ''
+    };
+    state.scenario = null;
+    state.scenarios = defaultScenarios();
+    state.tasks = [];
+    state.boundaries = defaultBoundaries();
+    state.planningMode = 'draft';
+    state.plan = null;
+    state.planLoading = false;
     state.chat = { messages: [], loading: false, error: null, lastPlan: null };
     state.interactionLog = [];
     state.selectedId = null;
@@ -4150,6 +5534,58 @@ textarea {
       case 'set-social':
         setCheckIn('social', target.dataset.value);
         break;
+      case 'set-scenario':
+        setScenario(target.dataset.value);
+        break;
+      case 'use-home-scenario':
+        useHomeScenario(target.dataset.value);
+        break;
+      case 'toggle-home-scenario':
+        toggleHomeScenario(target.dataset.value);
+        break;
+      case 'manage-scenarios':
+        openScenarioManager();
+        break;
+      case 'open-scenario-editor':
+        openScenarioEditor();
+        break;
+      case 'save-scenario':
+        saveScenario();
+        break;
+      case 'remove-scenario':
+        removeScenario(target.dataset.value);
+        break;
+      case 'close-scenario-manager':
+        closeSheet(false);
+        render();
+        break;
+      case 'load-example-tasks':
+        loadExampleTasks();
+        break;
+      case 'open-task-editor':
+        openTaskEditor();
+        break;
+      case 'save-task':
+        saveTask();
+        break;
+      case 'complete-task':
+        completeTask(target.dataset.value);
+        break;
+      case 'remove-task':
+        removeTask(target.dataset.value);
+        break;
+      case 'edit-boundaries':
+        openBoundaryEditor();
+        break;
+      case 'save-boundaries':
+        saveBoundaries();
+        break;
+      case 'set-planning-mode':
+        setPlanningMode(target.dataset.value);
+        break;
+      case 'generate-plan':
+        generatePlan();
+        break;
       case 'open-correction':
         openCorrectionSheet();
         break;
@@ -4164,6 +5600,9 @@ textarea {
         break;
       case 'read-device':
         readDeviceData();
+        break;
+      case 'load-demo-health':
+        loadDemoHealthData();
         break;
       case 'apply-correction':
         state.correction = target.dataset.value;
@@ -4312,6 +5751,15 @@ textarea {
 
   document.addEventListener('change', (event) => {
     const input = event.target;
+    if (input.id === 'icsInput') {
+      importIcsFile(input.files && input.files[0]);
+      input.value = '';
+      return;
+    }
+    if (input.matches('[data-scenario-pin]')) {
+      toggleHomeScenario(input.dataset.scenarioPin, input.checked, true);
+      return;
+    }
     if (input.matches('[data-memory]')) {
       const memory = state.aiMemory.find((item) => item.id === input.dataset.memory);
       if (memory) memory.enabled = input.checked;

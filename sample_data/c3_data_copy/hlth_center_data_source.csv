@@ -1,0 +1,4 @@
+Uid,Sid,Identifier,Model,Name,Alias,Status,CreateTime,UpdateTime
+demo_user,2030524519,2030524519,miwear.watch.n67cn,小米手环9 Pro   ,,1,1760677597503647296,1773283434868258943
+demo_user,xiaomiwear_app_manually,xiaomiwear_app_manually,mihlth.xiaomi.fitness.manually,手动添加,,2,1760677569233585615,1768807603023994162
+demo_user,xiaomiwear_app,xiaomiwear_app,mihlth.xiaomi.fitness.app,小米运动健康,,2,1760677569234365325,1768807603023946289
